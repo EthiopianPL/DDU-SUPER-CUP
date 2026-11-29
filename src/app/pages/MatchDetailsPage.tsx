@@ -8,6 +8,7 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  GitBranch,
   History,
   MapPin,
   Shield,
@@ -18,7 +19,7 @@ import {
 import { DepartmentMark } from '../components/DepartmentMark';
 import { RedCards } from '../components/RedCards';
 import { formationPlan } from '../../data/formation';
-import { stageLabel } from '../../data/knockout';
+import { stageLabel, knockoutRoad, type RoadTie } from '../../data/knockout';
 import { refreshLeague, useLeagueVersion } from '../../data/live';
 import { useMatchClock } from '../useMatchClock';
 import { GroupTable } from '../components/GroupTable';
@@ -44,7 +45,7 @@ import {
 } from '../../data/supercup';
 import { PenaltyShootoutBoard } from '../components/PenaltyShootoutBoard';
 
-type MatchTab = 'overview' | 'lineups' | 'standings';
+type MatchTab = 'overview' | 'lineups' | 'standings' | 'knockout';
 
 export function MatchDetailsPage() {
   const { id } = useParams();
@@ -53,7 +54,11 @@ export function MatchDetailsPage() {
 
   // URL Tab state synchronization
   const rawTab = (searchParams.get('tab') || '').toLowerCase();
-  const requestedTab: MatchTab = rawTab === 'lineups' ? 'lineups' : rawTab === 'standings' || rawTab === 'table' ? 'standings' : 'overview';
+  const requestedTab: MatchTab =
+    rawTab === 'lineups' ? 'lineups'
+    : rawTab === 'standings' || rawTab === 'table' ? 'standings'
+    : rawTab === 'knockout' || rawTab === 'bracket' ? 'knockout'
+    : 'overview';
 
   const setTab = (tab: MatchTab) => {
     const next = new URLSearchParams(searchParams);
@@ -304,11 +309,13 @@ export function MatchDetailsPage() {
       <nav
         role="tablist"
         aria-label="Match center sections"
-        className={`mt-6 grid ${isKnockout ? 'grid-cols-2' : 'grid-cols-3'} gap-1 rounded-2xl border border-white/10 bg-[#10192b] p-1.5 shadow-inner`}
+        className="mt-6 grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-[#10192b] p-1.5 shadow-inner"
       >
         <MatchTabButton id="overview" active={activeTab === 'overview'} onSelect={() => setTab('overview')} icon={History} label="Overview" />
         <MatchTabButton id="lineups" active={activeTab === 'lineups'} onSelect={() => setTab('lineups')} icon={Users} label="Lineups" />
-        {!isKnockout && (
+        {isKnockout ? (
+          <MatchTabButton id="knockout" active={activeTab === 'knockout'} onSelect={() => setTab('knockout')} icon={GitBranch} label="Bracket" />
+        ) : (
           <MatchTabButton id="standings" active={activeTab === 'standings'} onSelect={() => setTab('standings')} icon={Trophy} label="Standings" />
         )}
       </nav>
@@ -408,6 +415,23 @@ export function MatchDetailsPage() {
       )}
 
 
+      {/* TAB PANEL 3: KNOCKOUT BRACKET */}
+      {isKnockout && activeTab === 'knockout' && (
+        <section
+          id="match-panel-knockout"
+          role="tabpanel"
+          aria-labelledby="match-tab-knockout"
+          className="mt-6"
+        >
+          <MatchKnockoutPanel
+            stage={fixture.stage}
+            slot={fixture.slot}
+            homeId={fixture.homeId}
+            awayId={fixture.awayId}
+          />
+        </section>
+      )}
+
       {/* TAB PANEL 3: STANDINGS */}
       {!isKnockout && activeTab === 'standings' && (
         <section
@@ -437,6 +461,182 @@ export function MatchDetailsPage() {
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+function MatchKnockoutPanel({
+  stage,
+  slot,
+  homeId,
+  awayId,
+}: {
+  stage?: string;
+  slot?: number;
+  homeId: string;
+  awayId: string;
+}) {
+  const ties = knockoutRoad(false);
+
+  // Current tie — the one being played
+  const currentTie = ties.find((t) => t.stage === stage && t.slot === slot);
+
+  // The two active teams
+  const home = getDepartment(homeId);
+  const away = getDepartment(awayId);
+
+  // Which stage does this tie feed into?
+  const nextTie = ties.find((t) => {
+    if (stage === 'r16') return t.stage === 'qf' && (t.fixture?.homeId === homeId || t.fixture?.awayId === homeId || t.home.label?.includes(`R16-${slot}`) || t.away.label?.includes(`R16-${slot}`));
+    if (stage === 'qf') return t.stage === 'sf' && (t.home.label?.includes(`QF${slot}`) || t.away.label?.includes(`QF${slot}`));
+    if (stage === 'sf') return t.stage === 'final' && (t.home.label?.includes(`SF${slot}`) || t.away.label?.includes(`SF${slot}`));
+    return false;
+  });
+
+  const stageDisplayLabel = (() => {
+    if (stage === 'r16') return 'Round of 16';
+    if (stage === 'qf') return 'Quarter-final';
+    if (stage === 'sf') return 'Semi-final';
+    if (stage === 'final') return 'Final';
+    return stage ?? 'Knockout';
+  })();
+
+  const tieLabel = slot && stage !== 'final' ? `Tie ${slot}` : '';
+
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex items-center gap-2">
+        <GitBranch className="h-5 w-5 text-[#f5c518]" />
+        <h2 className="text-xl font-black text-white">Knockout Bracket</h2>
+      </div>
+
+      {/* Current tie card — shining spotlight on the two teams */}
+      <div className="relative overflow-hidden rounded-2xl border border-[#f5c518]/50 bg-[#0d1520] shadow-[0_0_40px_rgba(245,197,24,0.12)]">
+        {/* Gold glow aura */}
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(245,197,24,0.08)_0%,transparent_65%)]" />
+
+        {/* Stage label */}
+        <div className="relative border-b border-white/[0.07] px-5 py-3 text-center">
+          <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#f5c518]">
+            {stageDisplayLabel}{tieLabel ? ` · ${tieLabel}` : ''}
+          </span>
+        </div>
+
+        {/* Teams row */}
+        <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 py-6">
+          {/* Home team */}
+          <div className="flex flex-col items-center gap-2 text-center">
+            <div className="rounded-full ring-2 ring-[#f5c518]/70 shadow-[0_0_18px_rgba(245,197,24,0.35)] transition-transform hover:scale-105">
+              <DepartmentMark
+                id={home?.id}
+                name={home?.name ?? homeId}
+                shortName={home?.shortName ?? homeId.slice(0, 3).toUpperCase()}
+                color={home?.color ?? '#2450c8'}
+                size={56}
+                src={home?.crestUrl || undefined}
+              />
+            </div>
+            <span className="max-w-[110px] text-sm font-bold leading-tight text-white">
+              {home?.name ?? homeId}
+            </span>
+          </div>
+
+          {/* VS badge */}
+          <div className="flex flex-col items-center gap-1">
+            <span className="rounded-lg bg-[#f5c518]/15 px-3 py-1 text-xs font-black uppercase tracking-widest text-[#f5c518]">
+              VS
+            </span>
+          </div>
+
+          {/* Away team */}
+          <div className="flex flex-col items-center gap-2 text-center">
+            <div className="rounded-full ring-2 ring-[#f5c518]/70 shadow-[0_0_18px_rgba(245,197,24,0.35)] transition-transform hover:scale-105">
+              <DepartmentMark
+                id={away?.id}
+                name={away?.name ?? awayId}
+                shortName={away?.shortName ?? awayId.slice(0, 3).toUpperCase()}
+                color={away?.color ?? '#dc2626'}
+                size={56}
+                src={away?.crestUrl || undefined}
+              />
+            </div>
+            <span className="max-w-[110px] text-sm font-bold leading-tight text-white">
+              {away?.name ?? awayId}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Surrounding ties — the full stage this match belongs to */}
+      {ties.filter((t) => t.stage === stage && t.slot !== slot).length > 0 && (
+        <div>
+          <p className="mb-2.5 text-[11px] font-black uppercase tracking-[0.2em] text-white/40">
+            Other {stageDisplayLabel} ties
+          </p>
+          <div className="space-y-2">
+            {ties
+              .filter((t) => t.stage === stage && t.slot !== slot)
+              .map((tie) => (
+                <OtherTieRow key={`${tie.stage}-${tie.slot}`} tie={tie} />
+              ))}
+          </div>
+        </div>
+      )}
+
+      {/* Next-round destination */}
+      {nextTie && (
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0d1520] px-4 py-3">
+          <p className="mb-2 text-[10px] font-black uppercase tracking-[0.22em] text-white/40">
+            Winner advances to
+          </p>
+          <OtherTieRow tie={nextTie} dimmed={false} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function OtherTieRow({ tie, dimmed = true }: { tie: RoadTie; dimmed?: boolean }) {
+  const homeName = tie.home.team?.name ?? tie.home.label;
+  const awayName = tie.away.team?.name ?? tie.away.label;
+  const homeColor = tie.home.team?.color ?? '#334155';
+  const awayColor = tie.away.team?.color ?? '#334155';
+
+  const isPlayed = tie.fixture && tie.fixture.status !== 'upcoming';
+  const homeScore = isPlayed ? tie.fixture?.homeScore : undefined;
+  const awayScore = isPlayed ? tie.fixture?.awayScore : undefined;
+
+  return (
+    <div
+      className={`flex items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-2.5 ${
+        dimmed ? 'opacity-70' : ''
+      }`}
+    >
+      {/* Home side */}
+      <div className="flex min-w-0 items-center gap-2">
+        <span
+          className="h-5 w-5 shrink-0 rounded-full"
+          style={{ background: homeColor }}
+        />
+        <span className="truncate text-xs font-bold text-white">{homeName}</span>
+      </div>
+
+      {/* Score or VS */}
+      <span className="shrink-0 font-mono text-xs font-black text-white/60">
+        {isPlayed && homeScore != null && awayScore != null
+          ? `${homeScore} – ${awayScore}`
+          : 'vs'}
+      </span>
+
+      {/* Away side */}
+      <div className="flex min-w-0 items-center justify-end gap-2">
+        <span className="truncate text-xs font-bold text-white">{awayName}</span>
+        <span
+          className="h-5 w-5 shrink-0 rounded-full"
+          style={{ background: awayColor }}
+        />
+      </div>
     </div>
   );
 }
