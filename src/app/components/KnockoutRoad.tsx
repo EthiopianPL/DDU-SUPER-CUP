@@ -80,14 +80,63 @@ export function KnockoutRoad({ compact = false }: { compact?: boolean }) {
   const pick = (stage: RoadTie['stage'], slot: number) => ties.find((tie) => tie.stage === stage && tie.slot === slot);
   const open = (id: string) => navigate(`/match/${id}`);
 
-  // Home: open centered on the Final; user scrolls horizontally from there.
+  // Home: fast left↔right auto-scroll (~3.5s per pass). Pauses while the user scrolls.
   useEffect(() => {
     if (!compact) return;
     const el = scrollRef.current;
     if (!el) return;
-    const center = layout.finalBox.x + CARD_W / 2 - el.clientWidth / 2;
-    el.scrollLeft = Math.max(0, center);
-  }, [compact, layout.finalBox.x]);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const PASS_MS = 3500;
+    let direction = 1;
+    let paused = false;
+    let resumeTimer: number | undefined;
+    let raf = 0;
+    let last = performance.now();
+
+    el.scrollLeft = 0;
+
+    const pause = () => {
+      paused = true;
+      window.clearTimeout(resumeTimer);
+      resumeTimer = window.setTimeout(() => {
+        paused = false;
+        last = performance.now();
+      }, 2500);
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(32, now - last);
+      last = now;
+      if (!paused) {
+        const max = el.scrollWidth - el.clientWidth;
+        if (max > 0) {
+          el.scrollLeft += direction * (max / PASS_MS) * dt;
+          if (el.scrollLeft >= max - 0.5) {
+            el.scrollLeft = max;
+            direction = -1;
+          } else if (el.scrollLeft <= 0.5) {
+            el.scrollLeft = 0;
+            direction = 1;
+          }
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    el.addEventListener('pointerdown', pause, { passive: true });
+    el.addEventListener('touchstart', pause, { passive: true });
+    el.addEventListener('wheel', pause, { passive: true });
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(resumeTimer);
+      el.removeEventListener('pointerdown', pause);
+      el.removeEventListener('touchstart', pause);
+      el.removeEventListener('wheel', pause);
+    };
+  }, [compact]);
 
   const {
     pitchH,
