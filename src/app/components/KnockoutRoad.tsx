@@ -1,3 +1,4 @@
+import { useEffect, useRef, type RefObject } from 'react';
 import { useNavigate } from 'react-router';
 import { knockoutRoad, thirdPlaceTie, type RoadTie } from '../../data/knockout';
 import { useLeagueVersion } from '../../data/live';
@@ -7,7 +8,6 @@ const CARD_W = 112;
 const CARD_H = 52;
 const PITCH_W = 1040;
 const PITCH_H = 580;
-const COMPACT_SCALE = 0.52;
 
 type Box = { x: number; y: number };
 
@@ -31,11 +31,13 @@ const rightSixteenSlots = [3, 6, 4, 5];
 export function KnockoutRoad({ compact = false }: { compact?: boolean }) {
   const version = useLeagueVersion();
   const navigate = useNavigate();
+  const scrollRef = useRef<HTMLDivElement>(null);
   void version;
   const ties = knockoutRoad();
   const pick = (stage: RoadTie['stage'], slot: number) => ties.find((tie) => tie.stage === stage && tie.slot === slot);
   const open = (id: string) => navigate(`/match/${id}`);
-  const scale = compact ? COMPACT_SCALE : 1;
+
+  useAutoSlide(scrollRef, compact);
 
   return (
     <section
@@ -61,19 +63,19 @@ export function KnockoutRoad({ compact = false }: { compact?: boolean }) {
           </>
         )}
       </header>
-      <div className={`overflow-x-auto ${compact ? 'px-2 py-3' : 'px-3 py-5'}`}>
+      <div className="relative">
+        {compact && (
+          <>
+            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-[#05070c] to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-[#05070c] to-transparent" />
+          </>
+        )}
         <div
-          className="relative mx-auto"
-          style={{ width: PITCH_W * scale, height: PITCH_H * scale }}
+          ref={scrollRef}
+          className={`overflow-x-auto ${compact ? 'px-2 py-3 scrollbar-none' : 'px-3 py-5'}`}
+          style={compact ? { scrollbarWidth: 'none', msOverflowStyle: 'none' } : undefined}
         >
-          <div
-            className="relative origin-top-left"
-            style={{
-              width: PITCH_W,
-              height: PITCH_H,
-              transform: scale === 1 ? undefined : `scale(${scale})`,
-            }}
-          >
+          <div className="relative mx-auto" style={{ width: PITCH_W, height: PITCH_H }}>
             <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f5c518]/10 blur-3xl" />
             <BracketLines />
             {!compact && (
@@ -100,14 +102,14 @@ export function KnockoutRoad({ compact = false }: { compact?: boolean }) {
             ))}
             <TieCard tie={pick('sf', 1)} box={leftSemi} onOpen={open} compact={compact} />
             <TieCard tie={pick('sf', 2)} box={rightSemi} onOpen={open} compact={compact} />
-            <div className="absolute flex flex-col items-center" style={{ left: finalBox.x - 16, top: finalBox.y - (compact ? 64 : 86), width: CARD_W + 32 }}>
+            <div className="absolute flex flex-col items-center" style={{ left: finalBox.x - 16, top: finalBox.y - (compact ? 72 : 86), width: CARD_W + 32 }}>
               <TrophyMark compact={compact} />
-              <p className={`mt-1 font-black uppercase tracking-[0.42em] text-[#f5c518] ${compact ? 'text-[9px]' : 'text-[11px]'}`}>Final</p>
+              <p className={`mt-1 font-black uppercase tracking-[0.42em] text-[#f5c518] ${compact ? 'text-[10px]' : 'text-[11px]'}`}>Final</p>
             </div>
             <TieCard tie={pick('final', 1)} box={finalBox} onOpen={open} champion compact={compact} />
             <p
-              className="absolute text-center font-black uppercase tracking-[0.28em] text-white/70"
-              style={{ left: thirdBox.x, top: thirdBox.y - 20, width: CARD_W, fontSize: compact ? 8 : 10 }}
+              className="absolute text-center text-[10px] font-black uppercase tracking-[0.28em] text-white/70"
+              style={{ left: thirdBox.x, top: thirdBox.y - 20, width: CARD_W }}
             >
               3rd place
             </p>
@@ -117,6 +119,70 @@ export function KnockoutRoad({ compact = false }: { compact?: boolean }) {
       </div>
     </section>
   );
+}
+
+/** Slow left↔right pan so team names stay full-size and readable on mobile. */
+function useAutoSlide(ref: RefObject<HTMLDivElement | null>, enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    const el = ref.current;
+    if (!el) return;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) return;
+
+    let direction = 1;
+    let paused = false;
+    let resumeTimer: number | undefined;
+    let raf = 0;
+    const speed = 0.55;
+
+    // Start centered on the Final so the first glance is meaningful.
+    const centerFinal = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      if (max <= 0) return;
+      el.scrollLeft = Math.max(0, Math.min(max, finalBox.x + CARD_W / 2 - el.clientWidth / 2));
+    };
+    centerFinal();
+
+    const pause = () => {
+      paused = true;
+      window.clearTimeout(resumeTimer);
+      resumeTimer = window.setTimeout(() => {
+        paused = false;
+      }, 2800);
+    };
+
+    const tick = () => {
+      if (!paused) {
+        const max = el.scrollWidth - el.clientWidth;
+        if (max > 0) {
+          el.scrollLeft += direction * speed;
+          if (el.scrollLeft >= max - 0.5) {
+            el.scrollLeft = max;
+            direction = -1;
+          } else if (el.scrollLeft <= 0.5) {
+            el.scrollLeft = 0;
+            direction = 1;
+          }
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    el.addEventListener('pointerdown', pause, { passive: true });
+    el.addEventListener('touchstart', pause, { passive: true });
+    el.addEventListener('wheel', pause, { passive: true });
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(resumeTimer);
+      el.removeEventListener('pointerdown', pause);
+      el.removeEventListener('touchstart', pause);
+      el.removeEventListener('wheel', pause);
+    };
+  }, [enabled, ref]);
 }
 
 function BracketLines() {
@@ -215,6 +281,7 @@ function SideRow({ tie, home = false, compact = false }: { tie?: RoadTie; home?:
   const isLoser = Boolean(winId && teamId && teamId !== winId);
   const isPopulated = Boolean(side?.team);
   const placeholderLabel = side?.label && !/^(Winner|Loser)\b/i.test(side.label) ? side.label : '';
+  // Compact home: short names at full size so they stay readable without zoom.
   const displayName = compact
     ? side?.team?.shortName || side?.team?.name || placeholderLabel
     : side?.team?.name || placeholderLabel;
@@ -237,7 +304,7 @@ function SideRow({ tie, home = false, compact = false }: { tie?: RoadTie; home?:
           name={side.team.name}
           shortName={side.team.shortName}
           color={side.team.color}
-          size={compact ? 14 : 16}
+          size={16}
           src={side.team.crestUrl || undefined}
           className={`!rounded-full object-cover shrink-0 overflow-hidden shadow-sm transition-all duration-300 ${
             isWinner
@@ -258,7 +325,7 @@ function SideRow({ tie, home = false, compact = false }: { tie?: RoadTie; home?:
       <span
         title={side?.team?.name || displayName || undefined}
         className={`min-w-0 flex-1 truncate tracking-tight transition-all duration-300 ${
-          compact ? 'text-[9px]' : 'text-[9.5px]'
+          compact ? 'text-[11px]' : 'text-[9.5px]'
         } ${
           isWinner
             ? 'font-black text-[#f5c518]'
@@ -273,7 +340,7 @@ function SideRow({ tie, home = false, compact = false }: { tie?: RoadTie; home?:
       </span>
       {score != null && (
         <span
-          className={`font-mono transition-colors duration-300 ${compact ? 'text-[10px]' : 'text-[11px]'} ${
+          className={`font-mono text-[11px] transition-colors duration-300 ${
             isWinner ? 'font-black text-[#f5c518]' : 'font-bold text-white/80'
           }`}
         >
@@ -299,7 +366,7 @@ function winnerId(fixture?: RoadTie['fixture']) {
 
 function TrophyMark({ compact = false }: { compact?: boolean }) {
   return (
-    <svg viewBox="0 0 64 64" className={`${compact ? 'h-8 w-8' : 'h-12 w-12'} drop-shadow`} aria-hidden="true">
+    <svg viewBox="0 0 64 64" className={`${compact ? 'h-9 w-9' : 'h-12 w-12'} drop-shadow`} aria-hidden="true">
       <path d="M18 8h28v10c0 10-6 18-14 20-8-2-14-10-14-20V8Z" fill="#f5c518" />
       <path d="M18 14H8c0 9 5 14 10 16M46 14h10c0 9-5 14-10 16" fill="none" stroke="#f5c518" strokeWidth="3" />
       <path d="M28 38h8l2 8H26l2-8Z" fill="#ffe27a" />
