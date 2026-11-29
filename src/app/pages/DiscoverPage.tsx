@@ -23,14 +23,14 @@ export function DiscoverPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Tab resolution with support for legacy aliases
+  // Tab resolution with support for legacy aliases (default: stats)
   const rawTab = (searchParams.get('tab') || '').toLowerCase();
   const activeTab: DiscoverTab =
-    rawTab === 'stats' || rawTab === 'statistics'
-      ? 'stats'
-      : rawTab === 'road' || rawTab === 'knockout' || rawTab === 'bracket'
-        ? 'knockout'
-        : 'groups';
+    rawTab === 'road' || rawTab === 'knockout' || rawTab === 'bracket'
+      ? 'knockout'
+      : rawTab === 'groups' || rawTab === 'group' || rawTab === 'standings'
+        ? 'groups'
+        : 'stats';
 
   // Group filter for Groups tab and Departments tab
   const rawGroup = (searchParams.get('group') || '').toUpperCase();
@@ -86,20 +86,20 @@ export function DiscoverPage() {
         className="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-[#10192b] p-1.5 shadow-inner"
       >
         <button
-          id="tab-groups"
+          id="tab-stats"
           role="tab"
           type="button"
-          aria-selected={activeTab === 'groups'}
-          aria-controls="panel-groups"
-          onClick={() => setTab('groups')}
+          aria-selected={activeTab === 'stats'}
+          aria-controls="panel-stats"
+          onClick={() => setTab('stats')}
           className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-center text-xs font-bold transition-all sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5c518] focus-visible:ring-offset-2 focus-visible:ring-offset-[#10192b] active:scale-[0.98] ${
-            activeTab === 'groups'
+            activeTab === 'stats'
               ? 'bg-[#f5c518] text-[#102018] shadow-md'
               : 'text-white/60 hover:bg-white/5 hover:text-white'
           }`}
         >
-          <Trophy className={`h-4 w-4 shrink-0 ${activeTab === 'groups' ? 'text-[#102018]' : 'text-white/40'}`} />
-          <span className="truncate">Groups</span>
+          <BarChart3 className={`h-4 w-4 shrink-0 ${activeTab === 'stats' ? 'text-[#102018]' : 'text-white/40'}`} />
+          <span className="truncate">Stats</span>
         </button>
 
         <button
@@ -120,20 +120,20 @@ export function DiscoverPage() {
         </button>
 
         <button
-          id="tab-stats"
+          id="tab-groups"
           role="tab"
           type="button"
-          aria-selected={activeTab === 'stats'}
-          aria-controls="panel-stats"
-          onClick={() => setTab('stats')}
+          aria-selected={activeTab === 'groups'}
+          aria-controls="panel-groups"
+          onClick={() => setTab('groups')}
           className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-center text-xs font-bold transition-all sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5c518] focus-visible:ring-offset-2 focus-visible:ring-offset-[#10192b] active:scale-[0.98] ${
-            activeTab === 'stats'
+            activeTab === 'groups'
               ? 'bg-[#f5c518] text-[#102018] shadow-md'
               : 'text-white/60 hover:bg-white/5 hover:text-white'
           }`}
         >
-          <BarChart3 className={`h-4 w-4 shrink-0 ${activeTab === 'stats' ? 'text-[#102018]' : 'text-white/40'}`} />
-          <span className="truncate">Stats</span>
+          <Trophy className={`h-4 w-4 shrink-0 ${activeTab === 'groups' ? 'text-[#102018]' : 'text-white/40'}`} />
+          <span className="truncate">Groups</span>
         </button>
       </div>
 
