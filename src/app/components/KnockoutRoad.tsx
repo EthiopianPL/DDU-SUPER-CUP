@@ -69,7 +69,7 @@ function buildLayout(compact: boolean): Layout {
 const leftSixteenSlots = [1, 8, 2, 7];
 const rightSixteenSlots = [3, 6, 4, 5];
 
-export function KnockoutRoad({ compact = false }: { compact?: boolean }) {
+export function KnockoutRoad({ compact = false, highlightFixtureId }: { compact?: boolean; highlightFixtureId?: string }) {
   const version = useLeagueVersion();
   const navigate = useNavigate();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -191,19 +191,19 @@ export function KnockoutRoad({ compact = false }: { compact?: boolean }) {
           <ColumnLabel x={rightX[1]} label="Quarters" />
           <ColumnLabel x={rightX[0]} label="Last 16" />
           {leftSixteen.map((box, index) => (
-            <TieCard key={`l16-${index}`} tie={pick('r16', leftSixteenSlots[index])} box={box} onOpen={open} />
+            <TieCard key={`l16-${index}`} tie={pick('r16', leftSixteenSlots[index])} box={box} onOpen={open} highlightFixtureId={highlightFixtureId} />
           ))}
           {rightSixteen.map((box, index) => (
-            <TieCard key={`r16-${index}`} tie={pick('r16', rightSixteenSlots[index])} box={box} onOpen={open} />
+            <TieCard key={`r16-${index}`} tie={pick('r16', rightSixteenSlots[index])} box={box} onOpen={open} highlightFixtureId={highlightFixtureId} />
           ))}
           {leftQuarters.map((box, index) => (
-            <TieCard key={`lq-${index}`} tie={pick('qf', index + 1)} box={box} onOpen={open} />
+            <TieCard key={`lq-${index}`} tie={pick('qf', index + 1)} box={box} onOpen={open} highlightFixtureId={highlightFixtureId} />
           ))}
           {rightQuarters.map((box, index) => (
-            <TieCard key={`rq-${index}`} tie={pick('qf', index + 3)} box={box} onOpen={open} />
+            <TieCard key={`rq-${index}`} tie={pick('qf', index + 3)} box={box} onOpen={open} highlightFixtureId={highlightFixtureId} />
           ))}
-          <TieCard tie={pick('sf', 1)} box={leftSemi} onOpen={open} />
-          <TieCard tie={pick('sf', 2)} box={rightSemi} onOpen={open} />
+          <TieCard tie={pick('sf', 1)} box={leftSemi} onOpen={open} highlightFixtureId={highlightFixtureId} />
+          <TieCard tie={pick('sf', 2)} box={rightSemi} onOpen={open} highlightFixtureId={highlightFixtureId} />
           <div
             className="absolute flex flex-col items-center"
             style={{ left: finalBox.x - 16, top: finalBox.y - (compact ? 64 : 86), width: CARD_W + 32 }}
@@ -211,14 +211,14 @@ export function KnockoutRoad({ compact = false }: { compact?: boolean }) {
             <TrophyMark compact={compact} />
             <p className="mt-1 text-[11px] font-black uppercase tracking-[0.42em] text-[#f5c518]">Final</p>
           </div>
-          <TieCard tie={pick('final', 1)} box={finalBox} onOpen={open} champion />
+          <TieCard tie={pick('final', 1)} box={finalBox} onOpen={open} champion highlightFixtureId={highlightFixtureId} />
           <p
             className="absolute text-center text-[10px] font-black uppercase tracking-[0.28em] text-white/70"
             style={{ left: thirdBox.x, top: thirdBox.y - 20, width: CARD_W }}
           >
             3rd place
           </p>
-          <TieCard tie={thirdPlaceTie()} box={thirdBox} onOpen={open} />
+          <TieCard tie={thirdPlaceTie()} box={thirdBox} onOpen={open} highlightFixtureId={highlightFixtureId} />
         </div>
       </div>
     </section>
@@ -286,14 +286,27 @@ function TieCard({
   box,
   onOpen,
   champion = false,
+  highlightFixtureId,
 }: {
   tie?: RoadTie;
   box: Box;
   onOpen: (id: string) => void;
   champion?: boolean;
+  highlightFixtureId?: string;
 }) {
   const fixture = tie?.fixture;
-  const className = `absolute overflow-hidden rounded-md border text-left shadow-[0_10px_24px_rgba(0,0,0,0.35)] ${champion ? 'border-[#f5c518] bg-[#1a1406]' : 'border-white/20 bg-[#101726]'}`;
+  const isHighlighted = Boolean(highlightFixtureId && fixture?.id === highlightFixtureId);
+
+  const className = [
+    'absolute overflow-hidden rounded-md border text-left',
+    isHighlighted
+      ? 'border-[#f5c518] bg-[#1c1600] shadow-[0_0_0_2px_rgba(245,197,24,0.55),0_0_22px_6px_rgba(245,197,24,0.40),0_10px_24px_rgba(0,0,0,0.5)]'
+      : champion
+      ? 'border-[#f5c518] bg-[#1a1406] shadow-[0_10px_24px_rgba(0,0,0,0.35)]'
+      : 'border-white/20 bg-[#101726] shadow-[0_10px_24px_rgba(0,0,0,0.35)]',
+    !isHighlighted && highlightFixtureId ? 'opacity-40' : '',
+  ].join(' ');
+
   const body = (
     <>
       <SideRow tie={tie} home />
