@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router';
 import { ChevronRight, Flame, Calendar, Newspaper, Award } from 'lucide-react';
 import { MatchCard } from '../components/MatchCard';
 import { MotmSlider } from '../components/MotmSlider';
+import { KnockoutRoad } from '../components/KnockoutRoad';
 import { cardTeam, competitionName, fixtures, latestResults, topScorers, sortFixturesByPriority } from '../../data/supercup';
 import { getLatestMotmHighlights } from '../../data/motm';
 import { newsArticles } from '../../data/news';
@@ -45,7 +46,11 @@ export function HomePage() {
         <img src="/brand/ddu-logo.png" alt="" className="pointer-events-none absolute -right-1 -top-1 h-35 w-35 object-contain opacity-30" />
         <p className="text-[11px] font-semibold tracking-[0.22em] text-[#f5c518]">DIRE DAWA UNIVERSITY</p>
         <h1 className="mt-2 text-4xl font-black tracking-tight text-white">Super Cup</h1>
-        <p className="mt-2 max-w-sm text-sm text-white/60">Department football.</p>
+        <p className="mt-2 max-w-sm text-sm text-white/60">Knockout stage · last 16 to the final.</p>
+      </section>
+
+      <section className="mb-6">
+        <KnockoutRoad />
       </section>
 
       <section className="mb-6">
