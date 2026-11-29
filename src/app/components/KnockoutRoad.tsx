@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { knockoutRoad, stageLabel, thirdPlaceTie, type RoadTie } from '../../data/knockout';
+import { knockoutRoad, thirdPlaceTie, type RoadTie } from '../../data/knockout';
 import { useLeagueVersion } from '../../data/live';
 import { DepartmentMark } from './DepartmentMark';
 
@@ -29,34 +29,40 @@ const thirdBox: Box = { x: finalX, y: 478 };
 const leftSixteenSlots = [1, 8, 2, 7];
 const rightSixteenSlots = [3, 6, 4, 5];
 
-export function KnockoutRoad({ compact = false }: { compact?: boolean }) {
-  if (compact) return <CompactKnockoutSlider />;
-  return <FullKnockoutBracket />;
-}
+const COMPACT_SLIDES = [
+  { label: 'Last 16', focusX: leftX[0] },
+  { label: 'Quarters', focusX: leftX[1] },
+  { label: 'Final', focusX: finalBox.x },
+  { label: 'Quarters', focusX: rightX[1] },
+  { label: 'Last 16', focusX: rightX[0] },
+] as const;
 
-/** Home: Motm-style discrete slides with full department names. */
-function CompactKnockoutSlider({ autoSlideInterval = 5000 }: { autoSlideInterval?: number }) {
+export function KnockoutRoad({ compact = false }: { compact?: boolean }) {
   const version = useLeagueVersion();
   const navigate = useNavigate();
   void version;
-
   const ties = knockoutRoad();
-  const third = thirdPlaceTie();
-  const slides: Array<{ label: string; ties: RoadTie[] }> = [
-    { label: 'Last 16', ties: ties.filter((tie) => tie.stage === 'r16').sort((a, b) => a.slot - b.slot) },
-    { label: 'Quarters', ties: ties.filter((tie) => tie.stage === 'qf').sort((a, b) => a.slot - b.slot) },
-    { label: 'Semis', ties: ties.filter((tie) => tie.stage === 'sf').sort((a, b) => a.slot - b.slot) },
-    {
-      label: 'Final',
-      ties: [...ties.filter((tie) => tie.stage === 'final'), ...(third ? [third] : [])],
-    },
-  ].filter((slide) => slide.ties.length > 0);
+  const pick = (stage: RoadTie['stage'], slot: number) => ties.find((tie) => tie.stage === stage && tie.slot === slot);
+  const open = (id: string) => navigate(`/match/${id}`);
 
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [viewW, setViewW] = useState(360);
+  const [currentIndex, setCurrentIndex] = useState(2); // start on Final
   const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
-  const total = slides.length;
+  const total = COMPACT_SLIDES.length;
+
+  useEffect(() => {
+    if (!compact) return;
+    const el = viewportRef.current;
+    if (!el) return;
+    const measure = () => setViewW(el.clientWidth || 360);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [compact]);
 
   const goToNext = useCallback(() => {
     setCurrentIndex((prev) => (prev + 1) % total);
@@ -67,28 +73,26 @@ function CompactKnockoutSlider({ autoSlideInterval = 5000 }: { autoSlideInterval
   }, [total]);
 
   useEffect(() => {
-    if (total <= 1 || isPaused) return;
-    const timer = setInterval(goToNext, autoSlideInterval);
+    if (!compact || total <= 1 || isPaused) return;
+    const timer = setInterval(goToNext, 5000);
     return () => clearInterval(timer);
-  }, [total, isPaused, autoSlideInterval, goToNext]);
+  }, [compact, total, isPaused, goToNext]);
 
-  if (!total) {
-    return (
-      <section className="-mx-4 overflow-hidden rounded-2xl border border-[#d4a017]/35 bg-[#05070c] px-4 py-8 text-center shadow-[0_24px_70px_rgba(0,0,0,0.45)]">
-        <h2 className="text-2xl font-black uppercase tracking-[0.14em] text-white">Knockout</h2>
-        <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.22em] text-white/50">Last road to final</p>
-        <p className="mt-4 text-sm text-white/45">Knockout ties will appear here.</p>
-      </section>
-    );
-  }
+  const maxOffset = Math.max(0, PITCH_W - viewW);
+  const focusX = COMPACT_SLIDES[currentIndex]?.focusX ?? finalBox.x;
+  const offset = compact
+    ? Math.max(0, Math.min(maxOffset, focusX + CARD_W / 2 - viewW / 2))
+    : 0;
 
   const handleTouchStart = (e: React.TouchEvent) => {
+    if (!compact) return;
     setIsPaused(true);
     touchStartX.current = e.touches[0].clientX;
     touchStartY.current = e.touches[0].clientY;
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
+    if (!compact) return;
     setIsPaused(false);
     if (touchStartX.current === null) return;
     const diffX = e.changedTouches[0].clientX - touchStartX.current;
@@ -101,228 +105,136 @@ function CompactKnockoutSlider({ autoSlideInterval = 5000 }: { autoSlideInterval
     touchStartY.current = null;
   };
 
-  return (
-    <section className="-mx-4 overflow-hidden rounded-2xl border border-[#d4a017]/35 bg-[#05070c] shadow-[0_24px_70px_rgba(0,0,0,0.45)]">
-      <header className="border-b border-white/10 bg-[radial-gradient(circle_at_50%_0%,#24365c_0%,transparent_58%)] px-3 py-3 text-center">
-        <h2 className="text-2xl font-black uppercase tracking-[0.14em] text-white">Knockout</h2>
-        <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.22em] text-white/50">Last road to final</p>
-      </header>
-
-      <div
-        className="group/ko relative"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-      >
-        <div className="overflow-hidden px-3 py-3">
-          <div
-            className="flex transition-transform duration-500 ease-out"
-            style={{ transform: `translateX(-${currentIndex * 100}%)` }}
-          >
-            {slides.map((slide) => (
-              <div key={slide.label} className="w-full shrink-0 space-y-2 px-0.5">
-                <p className="px-1 text-[10px] font-black uppercase tracking-[0.28em] text-[#f5c518]">{slide.label}</p>
-                {slide.ties.map((tie) => (
-                  <CompactTieRow
-                    key={`${tie.stage}-${tie.slot}-${tie.home.label}`}
-                    tie={tie}
-                    onOpen={(id) => navigate(`/match/${id}`)}
-                  />
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {total > 1 && (
-          <>
-            <button
-              type="button"
-              title="Previous knockout round"
-              aria-label="Previous knockout round"
-              onClick={(e) => {
-                e.stopPropagation();
-                goToPrev();
-              }}
-              className="absolute left-2 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white shadow-lg backdrop-blur-md opacity-0 transition-all hover:scale-105 hover:bg-black/90 active:scale-95 group-hover/ko:opacity-100 sm:opacity-80"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              title="Next knockout round"
-              aria-label="Next knockout round"
-              onClick={(e) => {
-                e.stopPropagation();
-                goToNext();
-              }}
-              className="absolute right-2 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white shadow-lg backdrop-blur-md opacity-0 transition-all hover:scale-105 hover:bg-black/90 active:scale-95 group-hover/ko:opacity-100 sm:opacity-80"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-
-            <div className="flex items-center justify-between px-4 pb-3">
-              <div className="flex items-center gap-1.5">
-                {slides.map((slide, idx) => (
-                  <button
-                    key={slide.label}
-                    type="button"
-                    aria-label={`Go to ${slide.label}`}
-                    onClick={() => setCurrentIndex(idx)}
-                    className={`h-1.5 rounded-full transition-all ${
-                      idx === currentIndex ? 'w-6 bg-[#f5c518] shadow-sm' : 'w-2 bg-white/30 hover:bg-white/60'
-                    }`}
-                  />
-                ))}
-              </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">
-                {slides[currentIndex]?.label} · Auto-sliding
-              </span>
-            </div>
-          </>
-        )}
+  const bracket = (
+    <div className="relative" style={{ width: PITCH_W, height: PITCH_H }}>
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f5c518]/10 blur-3xl" />
+      <BracketLines />
+      <ColumnLabel x={leftX[0]} label="Last 16" />
+      <ColumnLabel x={leftX[1]} label="Quarters" />
+      <ColumnLabel x={leftX[2]} label="Semis" />
+      <ColumnLabel x={rightX[2]} label="Semis" />
+      <ColumnLabel x={rightX[1]} label="Quarters" />
+      <ColumnLabel x={rightX[0]} label="Last 16" />
+      {leftSixteen.map((box, index) => (
+        <TieCard key={`l16-${index}`} tie={pick('r16', leftSixteenSlots[index])} box={box} onOpen={open} />
+      ))}
+      {rightSixteen.map((box, index) => (
+        <TieCard key={`r16-${index}`} tie={pick('r16', rightSixteenSlots[index])} box={box} onOpen={open} />
+      ))}
+      {leftQuarters.map((box, index) => (
+        <TieCard key={`lq-${index}`} tie={pick('qf', index + 1)} box={box} onOpen={open} />
+      ))}
+      {rightQuarters.map((box, index) => (
+        <TieCard key={`rq-${index}`} tie={pick('qf', index + 3)} box={box} onOpen={open} />
+      ))}
+      <TieCard tie={pick('sf', 1)} box={leftSemi} onOpen={open} />
+      <TieCard tie={pick('sf', 2)} box={rightSemi} onOpen={open} />
+      <div className="absolute flex flex-col items-center" style={{ left: finalBox.x - 16, top: finalBox.y - 86, width: CARD_W + 32 }}>
+        <TrophyMark />
+        <p className="mt-1 text-[11px] font-black uppercase tracking-[0.42em] text-[#f5c518]">Final</p>
       </div>
-    </section>
-  );
-}
-
-function CompactTieRow({ tie, onOpen }: { tie: RoadTie; onOpen: (id: string) => void }) {
-  const fixture = tie.fixture;
-  const isThird = tie.stage === 'final' && tie.slot === 0;
-  const isChampionFinal = tie.stage === 'final' && tie.slot === 1;
-  const roundLabel = isThird
-    ? '3rd place'
-    : isChampionFinal
-      ? 'Final'
-      : `${stageLabel(tie.stage)} · Tie ${tie.slot}`;
-
-  const body = (
-    <>
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">{roundLabel}</span>
-        {fixture && fixture.status !== 'upcoming' && (
-          <span className="font-mono text-sm font-black text-[#f5c518]">
-            {fixture.homeScore ?? 0} – {fixture.awayScore ?? 0}
-          </span>
-        )}
-      </div>
-      <CompactSide tie={tie} home />
-      <div className="my-1 h-px bg-white/10" />
-      <CompactSide tie={tie} />
-    </>
-  );
-
-  const className =
-    'w-full rounded-xl border px-3 py-2.5 text-left shadow-[0_10px_24px_rgba(0,0,0,0.35)] ' +
-    (isChampionFinal ? 'border-[#f5c518] bg-[#1a1406]' : 'border-white/15 bg-[#101726]');
-
-  if (!fixture) return <article className={className}>{body}</article>;
-  return (
-    <button type="button" className={`${className} transition hover:border-[#f5c518]`} onClick={() => onOpen(fixture.id)}>
-      {body}
-    </button>
-  );
-}
-
-function CompactSide({ tie, home = false }: { tie: RoadTie; home?: boolean }) {
-  const side = home ? tie.home : tie.away;
-  const fixture = tie.fixture;
-  const scored = fixture && fixture.status !== 'upcoming';
-  const score = scored ? (home ? fixture.homeScore : fixture.awayScore) : undefined;
-  const teamId = side.team?.id || (home ? fixture?.homeId : fixture?.awayId);
-  const winId = winnerId(fixture);
-  const isWinner = Boolean(winId && teamId && teamId === winId);
-  const isLoser = Boolean(winId && teamId && teamId !== winId);
-  const placeholderLabel = side.label && !/^(Winner|Loser)\b/i.test(side.label) ? side.label : '';
-  const displayName = side.team?.name || placeholderLabel || 'TBD';
-
-  return (
-    <div
-      className={`flex items-center gap-2 py-0.5 ${isWinner ? 'bg-[#f5c518]/[0.07]' : ''}`}
-      style={isLoser ? { filter: 'blur(0.6px)', opacity: 0.42 } : undefined}
-    >
-      {side.team ? (
-        <DepartmentMark
-          id={side.team.id}
-          name={side.team.name}
-          shortName={side.team.shortName}
-          color={side.team.color}
-          size={22}
-          src={side.team.crestUrl || undefined}
-          className={`!rounded-full object-cover shrink-0 ${
-            isWinner ? 'ring-1 ring-[#f5c518]/80' : 'ring-1 ring-white/15'
-          }`}
-        />
-      ) : (
-        <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border border-dashed border-white/20 bg-white/[0.04]" />
-      )}
-      <span
-        className={`min-w-0 flex-1 text-[13px] leading-snug tracking-tight ${
-          isWinner ? 'font-black text-[#f5c518]' : isLoser ? 'font-medium text-white/55' : 'font-bold text-white'
-        }`}
+      <TieCard tie={pick('final', 1)} box={finalBox} onOpen={open} champion />
+      <p
+        className="absolute text-center text-[10px] font-black uppercase tracking-[0.28em] text-white/70"
+        style={{ left: thirdBox.x, top: thirdBox.y - 20, width: CARD_W }}
       >
-        {displayName}
-      </span>
-      {score != null && (
-        <span className={`font-mono text-sm ${isWinner ? 'font-black text-[#f5c518]' : 'font-bold text-white/80'}`}>
-          {score}
-        </span>
-      )}
+        3rd place
+      </p>
+      <TieCard tie={thirdPlaceTie()} box={thirdBox} onOpen={open} />
     </div>
   );
-}
-
-function FullKnockoutBracket() {
-  const version = useLeagueVersion();
-  const navigate = useNavigate();
-  void version;
-  const ties = knockoutRoad();
-  const pick = (stage: RoadTie['stage'], slot: number) => ties.find((tie) => tie.stage === stage && tie.slot === slot);
-  const open = (id: string) => navigate(`/match/${id}`);
 
   return (
-    <section className="-mx-4 overflow-hidden rounded-[28px] border border-[#d4a017]/35 bg-[#05070c] shadow-[0_24px_70px_rgba(0,0,0,0.45)]">
-      <header className="border-b border-white/10 bg-[radial-gradient(circle_at_50%_0%,#24365c_0%,transparent_58%)] px-4 py-6 text-center">
-        <p className="text-[11px] font-black uppercase tracking-[0.42em] text-[#f5c518]">Dire Dawa University</p>
-        <h2 className="mt-2 text-4xl font-black uppercase tracking-[0.12em] text-white sm:text-5xl">Knockout</h2>
-        <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.28em] text-white/50">Super Cup · last 16 to the final</p>
+    <section
+      className={`overflow-hidden border border-[#d4a017]/35 bg-[#05070c] shadow-[0_24px_70px_rgba(0,0,0,0.45)] ${
+        compact ? '-mx-4 rounded-2xl' : '-mx-4 rounded-[28px]'
+      }`}
+    >
+      <header
+        className={`border-b border-white/10 bg-[radial-gradient(circle_at_50%_0%,#24365c_0%,transparent_58%)] text-center ${
+          compact ? 'px-3 py-3' : 'px-4 py-6'
+        }`}
+      >
+        {compact ? (
+          <>
+            <h2 className="text-2xl font-black uppercase tracking-[0.14em] text-white">Knockout</h2>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.22em] text-white/50">Last road to final</p>
+          </>
+        ) : (
+          <>
+            <p className="text-[11px] font-black uppercase tracking-[0.42em] text-[#f5c518]">Dire Dawa University</p>
+            <h2 className="mt-2 text-4xl font-black uppercase tracking-[0.12em] text-white sm:text-5xl">Knockout</h2>
+            <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.28em] text-white/50">Super Cup · last 16 to the final</p>
+          </>
+        )}
       </header>
-      <div className="overflow-x-auto px-3 py-5">
-        <div className="relative mx-auto" style={{ width: PITCH_W, height: PITCH_H }}>
-          <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f5c518]/10 blur-3xl" />
-          <BracketLines />
-          <ColumnLabel x={leftX[0]} label="Last 16" />
-          <ColumnLabel x={leftX[1]} label="Quarters" />
-          <ColumnLabel x={leftX[2]} label="Semis" />
-          <ColumnLabel x={rightX[2]} label="Semis" />
-          <ColumnLabel x={rightX[1]} label="Quarters" />
-          <ColumnLabel x={rightX[0]} label="Last 16" />
-          {leftSixteen.map((box, index) => (
-            <TieCard key={`l16-${index}`} tie={pick('r16', leftSixteenSlots[index])} box={box} onOpen={open} />
-          ))}
-          {rightSixteen.map((box, index) => (
-            <TieCard key={`r16-${index}`} tie={pick('r16', rightSixteenSlots[index])} box={box} onOpen={open} />
-          ))}
-          {leftQuarters.map((box, index) => (
-            <TieCard key={`lq-${index}`} tie={pick('qf', index + 1)} box={box} onOpen={open} />
-          ))}
-          {rightQuarters.map((box, index) => (
-            <TieCard key={`rq-${index}`} tie={pick('qf', index + 3)} box={box} onOpen={open} />
-          ))}
-          <TieCard tie={pick('sf', 1)} box={leftSemi} onOpen={open} />
-          <TieCard tie={pick('sf', 2)} box={rightSemi} onOpen={open} />
-          <div className="absolute flex flex-col items-center" style={{ left: finalBox.x - 16, top: finalBox.y - 86, width: CARD_W + 32 }}>
-            <TrophyMark />
-            <p className="mt-1 text-[11px] font-black uppercase tracking-[0.42em] text-[#f5c518]">Final</p>
+
+      {compact ? (
+        <div
+          className="group/ko relative"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
+          <div ref={viewportRef} className="overflow-hidden px-2 py-3">
+            <div
+              className="transition-transform duration-500 ease-out"
+              style={{ transform: `translateX(-${offset}px)`, width: PITCH_W }}
+            >
+              {bracket}
+            </div>
           </div>
-          <TieCard tie={pick('final', 1)} box={finalBox} onOpen={open} champion />
-          <p className="absolute text-center text-[10px] font-black uppercase tracking-[0.28em] text-white/70" style={{ left: thirdBox.x, top: thirdBox.y - 20, width: CARD_W }}>
-            3rd place
-          </p>
-          <TieCard tie={thirdPlaceTie()} box={thirdBox} onOpen={open} />
+
+          <button
+            type="button"
+            title="Previous knockout section"
+            aria-label="Previous knockout section"
+            onClick={(e) => {
+              e.stopPropagation();
+              goToPrev();
+            }}
+            className="absolute left-2 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white shadow-lg backdrop-blur-md opacity-0 transition-all hover:scale-105 hover:bg-black/90 active:scale-95 group-hover/ko:opacity-100 sm:opacity-80"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            title="Next knockout section"
+            aria-label="Next knockout section"
+            onClick={(e) => {
+              e.stopPropagation();
+              goToNext();
+            }}
+            className="absolute right-2 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white shadow-lg backdrop-blur-md opacity-0 transition-all hover:scale-105 hover:bg-black/90 active:scale-95 group-hover/ko:opacity-100 sm:opacity-80"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+
+          <div className="flex items-center justify-between px-4 pb-3">
+            <div className="flex items-center gap-1.5">
+              {COMPACT_SLIDES.map((slide, idx) => (
+                <button
+                  key={`${slide.label}-${idx}`}
+                  type="button"
+                  aria-label={`Go to ${slide.label}`}
+                  onClick={() => setCurrentIndex(idx)}
+                  className={`h-1.5 rounded-full transition-all ${
+                    idx === currentIndex ? 'w-6 bg-[#f5c518] shadow-sm' : 'w-2 bg-white/30 hover:bg-white/60'
+                  }`}
+                />
+              ))}
+            </div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">
+              {COMPACT_SLIDES[currentIndex]?.label} · Auto-sliding
+            </span>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="overflow-x-auto px-3 py-5">
+          <div className="mx-auto">{bracket}</div>
+        </div>
+      )}
     </section>
   );
 }
