@@ -1,148 +1,107 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { knockoutRoad, thirdPlaceTie, type RoadTie } from '../../data/knockout';
 import { useLeagueVersion } from '../../data/live';
 import { DepartmentMark } from './DepartmentMark';
 
+/** Same card width/name size for both views — compact only tightens vertical spacing. */
 const CARD_W = 112;
 const CARD_H = 52;
 const PITCH_W = 1040;
-const PITCH_H = 580;
 
 type Box = { x: number; y: number };
 
-const leftX = [12, 164, 316];
-const rightX = [916, 764, 612];
-const finalX = (PITCH_W - CARD_W) / 2;
-const sixteenY = [28, 168, 332, 472];
+type Layout = {
+  pitchH: number;
+  leftSixteen: Box[];
+  rightSixteen: Box[];
+  leftQuarters: Box[];
+  rightQuarters: Box[];
+  leftSemi: Box;
+  rightSemi: Box;
+  finalBox: Box;
+  thirdBox: Box;
+  leftX: number[];
+  rightX: number[];
+};
 
-const leftSixteen = sixteenY.map((y) => ({ x: leftX[0], y }));
-const rightSixteen = sixteenY.map((y) => ({ x: rightX[0], y }));
-const leftQuarters = [pairY(0), pairY(1)].map((y) => ({ x: leftX[1], y }));
-const rightQuarters = [pairY(0), pairY(1)].map((y) => ({ x: rightX[1], y }));
-const leftSemi: Box = { x: leftX[2], y: joinY(leftQuarters[0].y, leftQuarters[1].y) };
-const rightSemi: Box = { x: rightX[2], y: leftSemi.y };
-const finalBox: Box = { x: finalX, y: leftSemi.y };
-const thirdBox: Box = { x: finalX, y: 478 };
+function buildLayout(compact: boolean): Layout {
+  const leftX = [12, 164, 316];
+  const rightX = [916, 764, 612];
+  const finalX = (PITCH_W - CARD_W) / 2;
+  // Compact: shorter pitch, same card/name size — only vertical gaps shrink.
+  const sixteenY = compact ? [16, 122, 248, 354] : [28, 168, 332, 472];
+  const pitchH = compact ? 450 : 580;
+  const thirdY = compact ? 378 : 478;
+
+  const pairY = (index: number) => {
+    const top = sixteenY[index * 2];
+    const bottom = sixteenY[index * 2 + 1];
+    return (top + CARD_H / 2 + bottom + CARD_H / 2) / 2 - CARD_H / 2;
+  };
+  const joinY = (top: number, bottom: number) =>
+    (top + CARD_H / 2 + bottom + CARD_H / 2) / 2 - CARD_H / 2;
+
+  const leftSixteen = sixteenY.map((y) => ({ x: leftX[0], y }));
+  const rightSixteen = sixteenY.map((y) => ({ x: rightX[0], y }));
+  const leftQuarters = [pairY(0), pairY(1)].map((y) => ({ x: leftX[1], y }));
+  const rightQuarters = [pairY(0), pairY(1)].map((y) => ({ x: rightX[1], y }));
+  const leftSemi: Box = { x: leftX[2], y: joinY(leftQuarters[0].y, leftQuarters[1].y) };
+  const rightSemi: Box = { x: rightX[2], y: leftSemi.y };
+  const finalBox: Box = { x: finalX, y: leftSemi.y };
+  const thirdBox: Box = { x: finalX, y: thirdY };
+
+  return {
+    pitchH,
+    leftSixteen,
+    rightSixteen,
+    leftQuarters,
+    rightQuarters,
+    leftSemi,
+    rightSemi,
+    finalBox,
+    thirdBox,
+    leftX,
+    rightX,
+  };
+}
 
 const leftSixteenSlots = [1, 8, 2, 7];
 const rightSixteenSlots = [3, 6, 4, 5];
 
-const COMPACT_SLIDES = [
-  { label: 'Last 16', focusX: leftX[0] },
-  { label: 'Quarters', focusX: leftX[1] },
-  { label: 'Final', focusX: finalBox.x },
-  { label: 'Quarters', focusX: rightX[1] },
-  { label: 'Last 16', focusX: rightX[0] },
-] as const;
-
 export function KnockoutRoad({ compact = false }: { compact?: boolean }) {
   const version = useLeagueVersion();
   const navigate = useNavigate();
+  const scrollRef = useRef<HTMLDivElement>(null);
   void version;
+
+  const layout = buildLayout(compact);
   const ties = knockoutRoad();
   const pick = (stage: RoadTie['stage'], slot: number) => ties.find((tie) => tie.stage === stage && tie.slot === slot);
   const open = (id: string) => navigate(`/match/${id}`);
 
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const [viewW, setViewW] = useState(360);
-  const [currentIndex, setCurrentIndex] = useState(2); // start on Final
-  const [isPaused, setIsPaused] = useState(false);
-  const touchStartX = useRef<number | null>(null);
-  const touchStartY = useRef<number | null>(null);
-  const total = COMPACT_SLIDES.length;
-
+  // Home: open centered on the Final; user scrolls horizontally from there.
   useEffect(() => {
     if (!compact) return;
-    const el = viewportRef.current;
+    const el = scrollRef.current;
     if (!el) return;
-    const measure = () => setViewW(el.clientWidth || 360);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [compact]);
+    const center = layout.finalBox.x + CARD_W / 2 - el.clientWidth / 2;
+    el.scrollLeft = Math.max(0, center);
+  }, [compact, layout.finalBox.x]);
 
-  const goToNext = useCallback(() => {
-    setCurrentIndex((prev) => (prev + 1) % total);
-  }, [total]);
-
-  const goToPrev = useCallback(() => {
-    setCurrentIndex((prev) => (prev - 1 + total) % total);
-  }, [total]);
-
-  useEffect(() => {
-    if (!compact || total <= 1 || isPaused) return;
-    const timer = setInterval(goToNext, 5000);
-    return () => clearInterval(timer);
-  }, [compact, total, isPaused, goToNext]);
-
-  const maxOffset = Math.max(0, PITCH_W - viewW);
-  const focusX = COMPACT_SLIDES[currentIndex]?.focusX ?? finalBox.x;
-  const offset = compact
-    ? Math.max(0, Math.min(maxOffset, focusX + CARD_W / 2 - viewW / 2))
-    : 0;
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (!compact) return;
-    setIsPaused(true);
-    touchStartX.current = e.touches[0].clientX;
-    touchStartY.current = e.touches[0].clientY;
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (!compact) return;
-    setIsPaused(false);
-    if (touchStartX.current === null) return;
-    const diffX = e.changedTouches[0].clientX - touchStartX.current;
-    const diffY = touchStartY.current !== null ? e.changedTouches[0].clientY - touchStartY.current : 0;
-    if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY)) {
-      if (diffX < 0) goToNext();
-      else goToPrev();
-    }
-    touchStartX.current = null;
-    touchStartY.current = null;
-  };
-
-  const bracket = (
-    <div className="relative" style={{ width: PITCH_W, height: PITCH_H }}>
-      <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f5c518]/10 blur-3xl" />
-      <BracketLines />
-      <ColumnLabel x={leftX[0]} label="Last 16" />
-      <ColumnLabel x={leftX[1]} label="Quarters" />
-      <ColumnLabel x={leftX[2]} label="Semis" />
-      <ColumnLabel x={rightX[2]} label="Semis" />
-      <ColumnLabel x={rightX[1]} label="Quarters" />
-      <ColumnLabel x={rightX[0]} label="Last 16" />
-      {leftSixteen.map((box, index) => (
-        <TieCard key={`l16-${index}`} tie={pick('r16', leftSixteenSlots[index])} box={box} onOpen={open} />
-      ))}
-      {rightSixteen.map((box, index) => (
-        <TieCard key={`r16-${index}`} tie={pick('r16', rightSixteenSlots[index])} box={box} onOpen={open} />
-      ))}
-      {leftQuarters.map((box, index) => (
-        <TieCard key={`lq-${index}`} tie={pick('qf', index + 1)} box={box} onOpen={open} />
-      ))}
-      {rightQuarters.map((box, index) => (
-        <TieCard key={`rq-${index}`} tie={pick('qf', index + 3)} box={box} onOpen={open} />
-      ))}
-      <TieCard tie={pick('sf', 1)} box={leftSemi} onOpen={open} />
-      <TieCard tie={pick('sf', 2)} box={rightSemi} onOpen={open} />
-      <div className="absolute flex flex-col items-center" style={{ left: finalBox.x - 16, top: finalBox.y - 86, width: CARD_W + 32 }}>
-        <TrophyMark />
-        <p className="mt-1 text-[11px] font-black uppercase tracking-[0.42em] text-[#f5c518]">Final</p>
-      </div>
-      <TieCard tie={pick('final', 1)} box={finalBox} onOpen={open} champion />
-      <p
-        className="absolute text-center text-[10px] font-black uppercase tracking-[0.28em] text-white/70"
-        style={{ left: thirdBox.x, top: thirdBox.y - 20, width: CARD_W }}
-      >
-        3rd place
-      </p>
-      <TieCard tie={thirdPlaceTie()} box={thirdBox} onOpen={open} />
-    </div>
-  );
+  const {
+    pitchH,
+    leftSixteen,
+    rightSixteen,
+    leftQuarters,
+    rightQuarters,
+    leftSemi,
+    rightSemi,
+    finalBox,
+    thirdBox,
+    leftX,
+    rightX,
+  } = layout;
 
   return (
     <section
@@ -169,77 +128,67 @@ export function KnockoutRoad({ compact = false }: { compact?: boolean }) {
         )}
       </header>
 
-      {compact ? (
-        <div
-          className="group/ko relative"
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-        >
-          <div ref={viewportRef} className="overflow-hidden px-2 py-3">
-            <div
-              className="transition-transform duration-500 ease-out"
-              style={{ transform: `translateX(-${offset}px)`, width: PITCH_W }}
-            >
-              {bracket}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            title="Previous knockout section"
-            aria-label="Previous knockout section"
-            onClick={(e) => {
-              e.stopPropagation();
-              goToPrev();
-            }}
-            className="absolute left-2 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white shadow-lg backdrop-blur-md opacity-0 transition-all hover:scale-105 hover:bg-black/90 active:scale-95 group-hover/ko:opacity-100 sm:opacity-80"
+      <div
+        ref={scrollRef}
+        className={`overflow-x-auto ${compact ? 'px-2 py-2' : 'px-3 py-5'}`}
+      >
+        <div className="relative mx-auto" style={{ width: PITCH_W, height: pitchH }}>
+          <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f5c518]/10 blur-3xl" />
+          <BracketLines layout={layout} />
+          <ColumnLabel x={leftX[0]} label="Last 16" />
+          <ColumnLabel x={leftX[1]} label="Quarters" />
+          <ColumnLabel x={leftX[2]} label="Semis" />
+          <ColumnLabel x={rightX[2]} label="Semis" />
+          <ColumnLabel x={rightX[1]} label="Quarters" />
+          <ColumnLabel x={rightX[0]} label="Last 16" />
+          {leftSixteen.map((box, index) => (
+            <TieCard key={`l16-${index}`} tie={pick('r16', leftSixteenSlots[index])} box={box} onOpen={open} />
+          ))}
+          {rightSixteen.map((box, index) => (
+            <TieCard key={`r16-${index}`} tie={pick('r16', rightSixteenSlots[index])} box={box} onOpen={open} />
+          ))}
+          {leftQuarters.map((box, index) => (
+            <TieCard key={`lq-${index}`} tie={pick('qf', index + 1)} box={box} onOpen={open} />
+          ))}
+          {rightQuarters.map((box, index) => (
+            <TieCard key={`rq-${index}`} tie={pick('qf', index + 3)} box={box} onOpen={open} />
+          ))}
+          <TieCard tie={pick('sf', 1)} box={leftSemi} onOpen={open} />
+          <TieCard tie={pick('sf', 2)} box={rightSemi} onOpen={open} />
+          <div
+            className="absolute flex flex-col items-center"
+            style={{ left: finalBox.x - 16, top: finalBox.y - (compact ? 64 : 86), width: CARD_W + 32 }}
           >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            title="Next knockout section"
-            aria-label="Next knockout section"
-            onClick={(e) => {
-              e.stopPropagation();
-              goToNext();
-            }}
-            className="absolute right-2 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white shadow-lg backdrop-blur-md opacity-0 transition-all hover:scale-105 hover:bg-black/90 active:scale-95 group-hover/ko:opacity-100 sm:opacity-80"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-
-          <div className="flex items-center justify-between px-4 pb-3">
-            <div className="flex items-center gap-1.5">
-              {COMPACT_SLIDES.map((slide, idx) => (
-                <button
-                  key={`${slide.label}-${idx}`}
-                  type="button"
-                  aria-label={`Go to ${slide.label}`}
-                  onClick={() => setCurrentIndex(idx)}
-                  className={`h-1.5 rounded-full transition-all ${
-                    idx === currentIndex ? 'w-6 bg-[#f5c518] shadow-sm' : 'w-2 bg-white/30 hover:bg-white/60'
-                  }`}
-                />
-              ))}
-            </div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">
-              {COMPACT_SLIDES[currentIndex]?.label} · Auto-sliding
-            </span>
+            <TrophyMark compact={compact} />
+            <p className="mt-1 text-[11px] font-black uppercase tracking-[0.42em] text-[#f5c518]">Final</p>
           </div>
+          <TieCard tie={pick('final', 1)} box={finalBox} onOpen={open} champion />
+          <p
+            className="absolute text-center text-[10px] font-black uppercase tracking-[0.28em] text-white/70"
+            style={{ left: thirdBox.x, top: thirdBox.y - 20, width: CARD_W }}
+          >
+            3rd place
+          </p>
+          <TieCard tie={thirdPlaceTie()} box={thirdBox} onOpen={open} />
         </div>
-      ) : (
-        <div className="overflow-x-auto px-3 py-5">
-          <div className="mx-auto">{bracket}</div>
-        </div>
-      )}
+      </div>
     </section>
   );
 }
 
-function BracketLines() {
+function BracketLines({ layout }: { layout: Layout }) {
+  const {
+    pitchH,
+    leftSixteen,
+    rightSixteen,
+    leftQuarters,
+    rightQuarters,
+    leftSemi,
+    rightSemi,
+    finalBox,
+    thirdBox,
+  } = layout;
+
   const paths = [
     spine(leftSixteen[0], leftSixteen[1], leftQuarters[0], 'left'),
     spine(leftSixteen[2], leftSixteen[3], leftQuarters[1], 'left'),
@@ -253,7 +202,7 @@ function BracketLines() {
   ].flat();
 
   return (
-    <svg className="pointer-events-none absolute inset-0" viewBox={`0 0 ${PITCH_W} ${PITCH_H}`} aria-hidden="true">
+    <svg className="pointer-events-none absolute inset-0" viewBox={`0 0 ${PITCH_W} ${pitchH}`} aria-hidden="true">
       {paths.map((path) => (
         <path key={path} d={path} fill="none" stroke="rgba(255,255,255,0.82)" strokeWidth="1.5" strokeLinejoin="round" />
       ))}
@@ -273,16 +222,6 @@ function spine(top: Box, bottom: Box, target: Box, side: 'left' | 'right') {
     `M ${fromX} ${topY} H ${rail} V ${bottomY} H ${fromX}`,
     `M ${rail} ${targetY} H ${toX}`,
   ];
-}
-
-function pairY(index: number) {
-  const top = sixteenY[index * 2];
-  const bottom = sixteenY[index * 2 + 1];
-  return (top + CARD_H / 2 + bottom + CARD_H / 2) / 2 - CARD_H / 2;
-}
-
-function joinY(top: number, bottom: number) {
-  return (top + CARD_H / 2 + bottom + CARD_H / 2) / 2 - CARD_H / 2;
 }
 
 function ColumnLabel({ x, label }: { x: number; label: string }) {
@@ -403,9 +342,9 @@ function winnerId(fixture?: RoadTie['fixture']) {
   return home > away ? fixture.homeId : fixture.awayId;
 }
 
-function TrophyMark() {
+function TrophyMark({ compact = false }: { compact?: boolean }) {
   return (
-    <svg viewBox="0 0 64 64" className="h-12 w-12 drop-shadow" aria-hidden="true">
+    <svg viewBox="0 0 64 64" className={`${compact ? 'h-9 w-9' : 'h-12 w-12'} drop-shadow`} aria-hidden="true">
       <path d="M18 8h28v10c0 10-6 18-14 20-8-2-14-10-14-20V8Z" fill="#f5c518" />
       <path d="M18 14H8c0 9 5 14 10 16M46 14h10c0 9-5 14-10 16" fill="none" stroke="#f5c518" strokeWidth="3" />
       <path d="M28 38h8l2 8H26l2-8Z" fill="#ffe27a" />
