@@ -7,6 +7,7 @@ const CARD_W = 112;
 const CARD_H = 52;
 const PITCH_W = 1040;
 const PITCH_H = 580;
+const COMPACT_SCALE = 0.52;
 
 type Box = { x: number; y: number };
 
@@ -27,54 +28,91 @@ const thirdBox: Box = { x: finalX, y: 478 };
 const leftSixteenSlots = [1, 8, 2, 7];
 const rightSixteenSlots = [3, 6, 4, 5];
 
-export function KnockoutRoad() {
+export function KnockoutRoad({ compact = false }: { compact?: boolean }) {
   const version = useLeagueVersion();
   const navigate = useNavigate();
   void version;
   const ties = knockoutRoad();
   const pick = (stage: RoadTie['stage'], slot: number) => ties.find((tie) => tie.stage === stage && tie.slot === slot);
   const open = (id: string) => navigate(`/match/${id}`);
+  const scale = compact ? COMPACT_SCALE : 1;
 
   return (
-    <section className="-mx-4 overflow-hidden rounded-[28px] border border-[#d4a017]/35 bg-[#05070c] shadow-[0_24px_70px_rgba(0,0,0,0.45)]">
-      <header className="border-b border-white/10 bg-[radial-gradient(circle_at_50%_0%,#24365c_0%,transparent_58%)] px-4 py-6 text-center">
-        <p className="text-[11px] font-black uppercase tracking-[0.42em] text-[#f5c518]">Dire Dawa University</p>
-        <h2 className="mt-2 text-4xl font-black uppercase tracking-[0.12em] text-white sm:text-5xl">Knockout</h2>
-        <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.28em] text-white/50">Super Cup · last 16 to the final</p>
+    <section
+      className={`overflow-hidden border border-[#d4a017]/35 bg-[#05070c] shadow-[0_24px_70px_rgba(0,0,0,0.45)] ${
+        compact ? '-mx-4 rounded-2xl' : '-mx-4 rounded-[28px]'
+      }`}
+    >
+      <header
+        className={`border-b border-white/10 bg-[radial-gradient(circle_at_50%_0%,#24365c_0%,transparent_58%)] text-center ${
+          compact ? 'px-3 py-3' : 'px-4 py-6'
+        }`}
+      >
+        {compact ? (
+          <>
+            <h2 className="text-2xl font-black uppercase tracking-[0.14em] text-white">Knockout</h2>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.22em] text-white/50">Last road to final</p>
+          </>
+        ) : (
+          <>
+            <p className="text-[11px] font-black uppercase tracking-[0.42em] text-[#f5c518]">Dire Dawa University</p>
+            <h2 className="mt-2 text-4xl font-black uppercase tracking-[0.12em] text-white sm:text-5xl">Knockout</h2>
+            <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.28em] text-white/50">Super Cup · last 16 to the final</p>
+          </>
+        )}
       </header>
-      <div className="overflow-x-auto px-3 py-5">
-        <div className="relative mx-auto" style={{ width: PITCH_W, height: PITCH_H }}>
-          <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f5c518]/10 blur-3xl" />
-          <BracketLines />
-          <ColumnLabel x={leftX[0]} label="Last 16" />
-          <ColumnLabel x={leftX[1]} label="Quarters" />
-          <ColumnLabel x={leftX[2]} label="Semis" />
-          <ColumnLabel x={rightX[2]} label="Semis" />
-          <ColumnLabel x={rightX[1]} label="Quarters" />
-          <ColumnLabel x={rightX[0]} label="Last 16" />
-          {leftSixteen.map((box, index) => (
-            <TieCard key={`l16-${index}`} tie={pick('r16', leftSixteenSlots[index])} box={box} onOpen={open} />
-          ))}
-          {rightSixteen.map((box, index) => (
-            <TieCard key={`r16-${index}`} tie={pick('r16', rightSixteenSlots[index])} box={box} onOpen={open} />
-          ))}
-          {leftQuarters.map((box, index) => (
-            <TieCard key={`lq-${index}`} tie={pick('qf', index + 1)} box={box} onOpen={open} />
-          ))}
-          {rightQuarters.map((box, index) => (
-            <TieCard key={`rq-${index}`} tie={pick('qf', index + 3)} box={box} onOpen={open} />
-          ))}
-          <TieCard tie={pick('sf', 1)} box={leftSemi} onOpen={open} />
-          <TieCard tie={pick('sf', 2)} box={rightSemi} onOpen={open} />
-          <div className="absolute flex flex-col items-center" style={{ left: finalBox.x - 16, top: finalBox.y - 86, width: CARD_W + 32 }}>
-            <TrophyMark />
-            <p className="mt-1 text-[11px] font-black uppercase tracking-[0.42em] text-[#f5c518]">Final</p>
+      <div className={`overflow-x-auto ${compact ? 'px-2 py-3' : 'px-3 py-5'}`}>
+        <div
+          className="relative mx-auto"
+          style={{ width: PITCH_W * scale, height: PITCH_H * scale }}
+        >
+          <div
+            className="relative origin-top-left"
+            style={{
+              width: PITCH_W,
+              height: PITCH_H,
+              transform: scale === 1 ? undefined : `scale(${scale})`,
+            }}
+          >
+            <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f5c518]/10 blur-3xl" />
+            <BracketLines />
+            {!compact && (
+              <>
+                <ColumnLabel x={leftX[0]} label="Last 16" />
+                <ColumnLabel x={leftX[1]} label="Quarters" />
+                <ColumnLabel x={leftX[2]} label="Semis" />
+                <ColumnLabel x={rightX[2]} label="Semis" />
+                <ColumnLabel x={rightX[1]} label="Quarters" />
+                <ColumnLabel x={rightX[0]} label="Last 16" />
+              </>
+            )}
+            {leftSixteen.map((box, index) => (
+              <TieCard key={`l16-${index}`} tie={pick('r16', leftSixteenSlots[index])} box={box} onOpen={open} compact={compact} />
+            ))}
+            {rightSixteen.map((box, index) => (
+              <TieCard key={`r16-${index}`} tie={pick('r16', rightSixteenSlots[index])} box={box} onOpen={open} compact={compact} />
+            ))}
+            {leftQuarters.map((box, index) => (
+              <TieCard key={`lq-${index}`} tie={pick('qf', index + 1)} box={box} onOpen={open} compact={compact} />
+            ))}
+            {rightQuarters.map((box, index) => (
+              <TieCard key={`rq-${index}`} tie={pick('qf', index + 3)} box={box} onOpen={open} compact={compact} />
+            ))}
+            <TieCard tie={pick('sf', 1)} box={leftSemi} onOpen={open} compact={compact} />
+            <TieCard tie={pick('sf', 2)} box={rightSemi} onOpen={open} compact={compact} />
+            <div className="absolute flex flex-col items-center" style={{ left: finalBox.x - 16, top: finalBox.y - (compact ? 64 : 86), width: CARD_W + 32 }}>
+              <TrophyMark compact={compact} />
+              <p className={`mt-1 font-black uppercase tracking-[0.42em] text-[#f5c518] ${compact ? 'text-[9px]' : 'text-[11px]'}`}>Final</p>
+            </div>
+            <TieCard tie={pick('final', 1)} box={finalBox} onOpen={open} champion compact={compact} />
+            <p
+              className="absolute text-center font-black uppercase tracking-[0.28em] text-white/70"
+              style={{ left: thirdBox.x, top: thirdBox.y - 20, width: CARD_W, fontSize: compact ? 8 : 10 }}
+            >
+              3rd place
+            </p>
+            <TieCard tie={thirdPlaceTie()} box={thirdBox} onOpen={open} compact={compact} />
           </div>
-          <TieCard tie={pick('final', 1)} box={finalBox} onOpen={open} champion />
-          <p className="absolute text-center text-[10px] font-black uppercase tracking-[0.28em] text-white/70" style={{ left: thirdBox.x, top: thirdBox.y - 20, width: CARD_W }}>
-            3rd place
-          </p>
-          <TieCard tie={thirdPlaceTie()} box={thirdBox} onOpen={open} />
         </div>
       </div>
     </section>
@@ -140,19 +178,21 @@ function TieCard({
   box,
   onOpen,
   champion = false,
+  compact = false,
 }: {
   tie?: RoadTie;
   box: Box;
   onOpen: (id: string) => void;
   champion?: boolean;
+  compact?: boolean;
 }) {
   const fixture = tie?.fixture;
   const className = `absolute overflow-hidden rounded-md border text-left shadow-[0_10px_24px_rgba(0,0,0,0.35)] ${champion ? 'border-[#f5c518] bg-[#1a1406]' : 'border-white/20 bg-[#101726]'}`;
   const body = (
     <>
-      <SideRow tie={tie} home />
+      <SideRow tie={tie} home compact={compact} />
       <div className="h-px bg-white/10" />
-      <SideRow tie={tie} />
+      <SideRow tie={tie} compact={compact} />
     </>
   );
   const style = { left: box.x, top: box.y, width: CARD_W, height: CARD_H };
@@ -164,7 +204,7 @@ function TieCard({
   );
 }
 
-function SideRow({ tie, home = false }: { tie?: RoadTie; home?: boolean }) {
+function SideRow({ tie, home = false, compact = false }: { tie?: RoadTie; home?: boolean; compact?: boolean }) {
   const side = home ? tie?.home : tie?.away;
   const fixture = tie?.fixture;
   const scored = fixture && fixture.status !== 'upcoming';
@@ -175,7 +215,9 @@ function SideRow({ tie, home = false }: { tie?: RoadTie; home?: boolean }) {
   const isLoser = Boolean(winId && teamId && teamId !== winId);
   const isPopulated = Boolean(side?.team);
   const placeholderLabel = side?.label && !/^(Winner|Loser)\b/i.test(side.label) ? side.label : '';
-  const displayName = side?.team?.name || placeholderLabel;
+  const displayName = compact
+    ? side?.team?.shortName || side?.team?.name || placeholderLabel
+    : side?.team?.name || placeholderLabel;
 
   return (
     <div
@@ -195,7 +237,7 @@ function SideRow({ tie, home = false }: { tie?: RoadTie; home?: boolean }) {
           name={side.team.name}
           shortName={side.team.shortName}
           color={side.team.color}
-          size={16}
+          size={compact ? 14 : 16}
           src={side.team.crestUrl || undefined}
           className={`!rounded-full object-cover shrink-0 overflow-hidden shadow-sm transition-all duration-300 ${
             isWinner
@@ -214,8 +256,10 @@ function SideRow({ tie, home = false }: { tie?: RoadTie; home?: boolean }) {
         </span>
       )}
       <span
-        title={displayName || undefined}
-        className={`min-w-0 flex-1 truncate text-[9.5px] tracking-tight transition-all duration-300 ${
+        title={side?.team?.name || displayName || undefined}
+        className={`min-w-0 flex-1 truncate tracking-tight transition-all duration-300 ${
+          compact ? 'text-[9px]' : 'text-[9.5px]'
+        } ${
           isWinner
             ? 'font-black text-[#f5c518]'
             : isLoser
@@ -229,7 +273,7 @@ function SideRow({ tie, home = false }: { tie?: RoadTie; home?: boolean }) {
       </span>
       {score != null && (
         <span
-          className={`font-mono text-[11px] transition-colors duration-300 ${
+          className={`font-mono transition-colors duration-300 ${compact ? 'text-[10px]' : 'text-[11px]'} ${
             isWinner ? 'font-black text-[#f5c518]' : 'font-bold text-white/80'
           }`}
         >
@@ -253,9 +297,9 @@ function winnerId(fixture?: RoadTie['fixture']) {
   return home > away ? fixture.homeId : fixture.awayId;
 }
 
-function TrophyMark() {
+function TrophyMark({ compact = false }: { compact?: boolean }) {
   return (
-    <svg viewBox="0 0 64 64" className="h-12 w-12 drop-shadow" aria-hidden="true">
+    <svg viewBox="0 0 64 64" className={`${compact ? 'h-8 w-8' : 'h-12 w-12'} drop-shadow`} aria-hidden="true">
       <path d="M18 8h28v10c0 10-6 18-14 20-8-2-14-10-14-20V8Z" fill="#f5c518" />
       <path d="M18 14H8c0 9 5 14 10 16M46 14h10c0 9-5 14-10 16" fill="none" stroke="#f5c518" strokeWidth="3" />
       <path d="M28 38h8l2 8H26l2-8Z" fill="#ffe27a" />

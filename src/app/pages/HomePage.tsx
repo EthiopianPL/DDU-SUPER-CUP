@@ -46,11 +46,11 @@ export function HomePage() {
         <img src="/brand/ddu-logo.png" alt="" className="pointer-events-none absolute -right-1 -top-1 h-35 w-35 object-contain opacity-30" />
         <p className="text-[11px] font-semibold tracking-[0.22em] text-[#f5c518]">DIRE DAWA UNIVERSITY</p>
         <h1 className="mt-2 text-4xl font-black tracking-tight text-white">Super Cup</h1>
-        <p className="mt-2 max-w-sm text-sm text-white/60">Knockout stage · last 16 to the final.</p>
+        <p className="mt-2 max-w-sm text-sm text-white/60">Department football.</p>
       </section>
 
       <section className="mb-6">
-        <KnockoutRoad />
+        <KnockoutRoad compact />
       </section>
 
       <section className="mb-6">
