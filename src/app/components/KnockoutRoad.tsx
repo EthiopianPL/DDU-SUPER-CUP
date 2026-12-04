@@ -66,8 +66,8 @@ function buildLayout(compact: boolean): Layout {
   };
 }
 
-const leftSixteenSlots = [1, 8, 2, 7];
-const rightSixteenSlots = [3, 6, 4, 5];
+const leftSixteenSlots = [3, 6, 4, 5];
+const rightSixteenSlots = [1, 8, 2, 7];
 
 export function KnockoutRoad({ compact = false, highlightFixtureId }: { compact?: boolean; highlightFixtureId?: string }) {
   const version = useLeagueVersion();
