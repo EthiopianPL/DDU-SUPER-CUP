@@ -32,14 +32,14 @@ export interface R16TieConfig {
 }
 
 export const R16_TIES: R16TieConfig[] = [
-  { slot: 1, homeGroup: 'A', homeRank: 1, awayGroup: 'C', awayRank: 3, homeCode: '1A', awayCode: '3C' },
-  { slot: 2, homeGroup: 'B', homeRank: 1, awayGroup: 'D', awayRank: 3, homeCode: '1B', awayCode: '3D' },
-  { slot: 3, homeGroup: 'C', homeRank: 1, awayGroup: 'E', awayRank: 3, homeCode: '1C', awayCode: '3E' },
-  { slot: 4, homeGroup: 'D', homeRank: 1, awayGroup: 'A', awayRank: 3, homeCode: '1D', awayCode: '3A' },
-  { slot: 5, homeGroup: 'E', homeRank: 1, awayGroup: 'B', awayRank: 3, homeCode: '1E', awayCode: '3B' },
-  { slot: 6, homeGroup: 'A', homeRank: 2, awayGroup: 'D', awayRank: 2, homeCode: '2A', awayCode: '2D' },
-  { slot: 7, homeGroup: 'B', homeRank: 2, awayGroup: 'E', awayRank: 2, homeCode: '2B', awayCode: '2E' },
-  { slot: 8, homeGroup: 'C', homeRank: 2, awayGroup: 'E', awayRank: 4, homeCode: '2C', awayCode: '4E' },
+  { slot: 1, homeGroup: 'C', homeRank: 1, awayGroup: 'E', awayRank: 3, homeCode: '1C', awayCode: '3E' },
+  { slot: 2, homeGroup: 'D', homeRank: 1, awayGroup: 'A', awayRank: 3, homeCode: '1D', awayCode: '3A' },
+  { slot: 3, homeGroup: 'A', homeRank: 1, awayGroup: 'C', awayRank: 3, homeCode: '1A', awayCode: '3C' },
+  { slot: 4, homeGroup: 'B', homeRank: 1, awayGroup: 'D', awayRank: 3, homeCode: '1B', awayCode: '3D' },
+  { slot: 5, homeGroup: 'B', homeRank: 2, awayGroup: 'E', awayRank: 2, homeCode: '2B', awayCode: '2E' },
+  { slot: 6, homeGroup: 'C', homeRank: 2, awayGroup: 'E', awayRank: 4, homeCode: '2C', awayCode: '4E' },
+  { slot: 7, homeGroup: 'E', homeRank: 1, awayGroup: 'B', awayRank: 3, homeCode: '1E', awayCode: '3B' },
+  { slot: 8, homeGroup: 'A', homeRank: 2, awayGroup: 'D', awayRank: 2, homeCode: '2A', awayCode: '2D' },
 ];
 
 export const R16: Array<[string, string]> = R16_TIES.map((tie) => [tie.homeCode, tie.awayCode]);
@@ -166,23 +166,22 @@ export interface KnockoutTieRule {
 
 export const KNOCKOUT_PROGRESSION: KnockoutTieRule[] = [
   // Quarterfinals
-  // QF1 = R16-1 winner vs R16-8 winner
+  // QF1 = R16-1 winner vs R16-8 winner  (left column top pair)
   { stage: 'qf', slot: 1, feedStage: 'r16', homeSlot: 1, awaySlot: 8 },
-  // QF2 = R16-2 winner vs R16-7 winner
+  // QF2 = R16-2 winner vs R16-7 winner  (left column bottom pair)
   { stage: 'qf', slot: 2, feedStage: 'r16', homeSlot: 2, awaySlot: 7 },
-  // QF3 = R16-3 winner vs R16-6 winner
+  // QF3 = R16-3 winner vs R16-6 winner  (right column top pair)
   { stage: 'qf', slot: 3, feedStage: 'r16', homeSlot: 3, awaySlot: 6 },
-  // QF4 = R16-4 winner vs R16-5 winner
+  // QF4 = R16-4 winner vs R16-5 winner  (right column bottom pair)
   { stage: 'qf', slot: 4, feedStage: 'r16', homeSlot: 4, awaySlot: 5 },
 
   // Semifinals
-  // SF1 = QF1 winner vs QF2 winner
+  // SF1 = QF1 winner vs QF2 winner  (left semi)
   { stage: 'sf', slot: 1, feedStage: 'qf', homeSlot: 1, awaySlot: 2 },
-  // SF2 = QF3 winner vs QF4 winner
+  // SF2 = QF3 winner vs QF4 winner  (right semi)
   { stage: 'sf', slot: 2, feedStage: 'qf', homeSlot: 3, awaySlot: 4 },
 
-  // Final
-  // FINAL = SF1 winner vs SF2 winner
+  // Final = SF1 winner vs SF2 winner
   { stage: 'final', slot: 1, feedStage: 'sf', homeSlot: 1, awaySlot: 2 },
 ];
 
