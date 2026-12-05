@@ -197,13 +197,13 @@ export function KnockoutRoad({ compact = false, highlightFixtureId }: { compact?
             <TieCard key={`r16-${index}`} tie={pick('r16', rightSixteenSlots[index])} box={box} onOpen={open} highlightFixtureId={highlightFixtureId} />
           ))}
           {leftQuarters.map((box, index) => (
-            <TieCard key={`lq-${index}`} tie={pick('qf', index + 1)} box={box} onOpen={open} highlightFixtureId={highlightFixtureId} />
+            <TieCard key={`lq-${index}`} tie={pick('qf', index + 3)} box={box} onOpen={open} highlightFixtureId={highlightFixtureId} />
           ))}
           {rightQuarters.map((box, index) => (
-            <TieCard key={`rq-${index}`} tie={pick('qf', index + 3)} box={box} onOpen={open} highlightFixtureId={highlightFixtureId} />
+            <TieCard key={`rq-${index}`} tie={pick('qf', index + 1)} box={box} onOpen={open} highlightFixtureId={highlightFixtureId} />
           ))}
-          <TieCard tie={pick('sf', 1)} box={leftSemi} onOpen={open} highlightFixtureId={highlightFixtureId} />
-          <TieCard tie={pick('sf', 2)} box={rightSemi} onOpen={open} highlightFixtureId={highlightFixtureId} />
+          <TieCard tie={pick('sf', 2)} box={leftSemi} onOpen={open} highlightFixtureId={highlightFixtureId} />
+          <TieCard tie={pick('sf', 1)} box={rightSemi} onOpen={open} highlightFixtureId={highlightFixtureId} />
           <div
             className="absolute flex flex-col items-center"
             style={{ left: finalBox.x - 16, top: finalBox.y - (compact ? 64 : 86), width: CARD_W + 32 }}

@@ -181,13 +181,13 @@ export const KNOCKOUT_PROGRESSION: KnockoutTieRule[] = [
   // SF2 = QF3 winner vs QF4 winner  (right semi)
   { stage: 'sf', slot: 2, feedStage: 'qf', homeSlot: 3, awaySlot: 4 },
 
-  // Final = SF1 winner vs SF2 winner
-  { stage: 'final', slot: 1, feedStage: 'sf', homeSlot: 1, awaySlot: 2 },
+  // Final = SF2 winner (left semi) vs SF1 winner (right semi)
+  { stage: 'final', slot: 1, feedStage: 'sf', homeSlot: 2, awaySlot: 1 },
 ];
 
 export function thirdPlaceTie(): RoadTie {
-  const left = tieFixture('sf', 1);
-  const right = tieFixture('sf', 2);
+  const left = tieFixture('sf', 2);
+  const right = tieFixture('sf', 1);
   const loser = (fixture?: Fixture) => {
     const winner = winnerId(fixture);
     if (!fixture || !winner) return undefined;
