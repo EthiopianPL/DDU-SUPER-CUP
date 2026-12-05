@@ -166,22 +166,22 @@ export interface KnockoutTieRule {
 
 export const KNOCKOUT_PROGRESSION: KnockoutTieRule[] = [
   // Quarterfinals
-  // QF1 = R16-1 winner vs R16-8 winner  (left column top pair)
-  { stage: 'qf', slot: 1, feedStage: 'r16', homeSlot: 1, awaySlot: 8 },
-  // QF2 = R16-2 winner vs R16-7 winner  (left column bottom pair)
-  { stage: 'qf', slot: 2, feedStage: 'r16', homeSlot: 2, awaySlot: 7 },
-  // QF3 = R16-3 winner vs R16-6 winner  (right column top pair)
-  { stage: 'qf', slot: 3, feedStage: 'r16', homeSlot: 3, awaySlot: 6 },
-  // QF4 = R16-4 winner vs R16-5 winner  (right column bottom pair)
-  { stage: 'qf', slot: 4, feedStage: 'r16', homeSlot: 4, awaySlot: 5 },
+  // QF3 = R16-1 winner vs R16-2 winner  (left column top pair)
+  { stage: 'qf', slot: 3, feedStage: 'r16', homeSlot: 1, awaySlot: 2 },
+  // QF4 = R16-3 winner vs R16-4 winner  (left column bottom pair)
+  { stage: 'qf', slot: 4, feedStage: 'r16', homeSlot: 3, awaySlot: 4 },
+  // QF1 = R16-5 winner vs R16-6 winner  (right column top pair)
+  { stage: 'qf', slot: 1, feedStage: 'r16', homeSlot: 5, awaySlot: 6 },
+  // QF2 = R16-7 winner vs R16-8 winner  (right column bottom pair)
+  { stage: 'qf', slot: 2, feedStage: 'r16', homeSlot: 7, awaySlot: 8 },
 
   // Semifinals
-  // SF1 = QF1 winner vs QF2 winner  (left semi)
-  { stage: 'sf', slot: 1, feedStage: 'qf', homeSlot: 1, awaySlot: 2 },
-  // SF2 = QF3 winner vs QF4 winner  (right semi)
+  // SF2 = QF3 winner vs QF4 winner  (left semi)
   { stage: 'sf', slot: 2, feedStage: 'qf', homeSlot: 3, awaySlot: 4 },
+  // SF1 = QF1 winner vs QF2 winner  (right semi)
+  { stage: 'sf', slot: 1, feedStage: 'qf', homeSlot: 1, awaySlot: 2 },
 
-  // Final = SF2 winner (left semi) vs SF1 winner (right semi)
+  // Final = SF2 winner vs SF1 winner
   { stage: 'final', slot: 1, feedStage: 'sf', homeSlot: 2, awaySlot: 1 },
 ];
 
