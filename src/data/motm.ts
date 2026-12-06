@@ -89,9 +89,9 @@ export function getPlayerMatchStats(
       (e.cardType === 'red' || e.cardType === 'second_yellow'),
   );
 
-  // Clean sheet (for GK or DEF when opponent scored 0)
+  // Clean sheet (for GK only when opponent scored 0)
   const cleanSheet =
-    (player.position === 'GK' || player.position === 'DEF') &&
+    player.position === 'GK' &&
     opponentScore === 0 &&
     (fixture.status === 'finished' || fixture.detail === 'finished');
 
@@ -124,9 +124,9 @@ export function getPlayerMatchStats(
 
 /**
  * Checks whether an official Man of the Match has expired:
- * 1. Next game started: expires when the very next match (immediately after this one
- *    in chronological order) goes live or finishes.
- * 2. 24-hour timeout: if no subsequent game has started, expires 24 hours after
+ * 1. Next session started: expires when a subsequent session/matchday game kicks off
+ *    (so up to 2 matches from the same matchday/session can remain visible together).
+ * 2. 24-hour timeout: if no subsequent session has started, expires 24 hours after
  *    the match finishes.
  */
 export function isMotmExpired(
@@ -143,7 +143,7 @@ export function isMotmExpired(
     return true;
   }
 
-  // 2. Next game start rule — expire when the very next match starts
+  // 2. Next session start rule — keep both matches in the current session/matchday visible
   const sorted = [...fixtureList].sort((a, b) => {
     const dateCmp = (a.date || '').localeCompare(b.date || '');
     if (dateCmp !== 0) return dateCmp;
@@ -155,19 +155,23 @@ export function isMotmExpired(
   const currentIndex = sorted.findIndex((m) => m.id === fixture.id);
   if (currentIndex === -1) return false;
 
-  // Check the very next match in chronological order
   for (let j = currentIndex + 1; j < sorted.length; j++) {
     const nextMatch = sorted[j];
-    const hasStarted =
-      ['live', 'halftime', 'extra_time', 'penalties', 'finished'].includes(nextMatch.status) ||
-      ['live', 'halftime', 'extra_time', 'penalties', 'finished'].includes(nextMatch.detail || '') ||
-      Boolean(nextMatch.runningSince);
+    const isNextSession =
+      (typeof nextMatch.matchday === 'number' && typeof fixture.matchday === 'number' && nextMatch.matchday > fixture.matchday) ||
+      (nextMatch.date && fixture.date && nextMatch.date > fixture.date) ||
+      (j - currentIndex >= 2);
 
-    if (hasStarted) {
-      return true;
+    if (isNextSession) {
+      const hasStarted =
+        ['live', 'halftime', 'extra_time', 'penalties', 'finished'].includes(nextMatch.status) ||
+        ['live', 'halftime', 'extra_time', 'penalties', 'finished'].includes(nextMatch.detail || '') ||
+        Boolean(nextMatch.runningSince);
+
+      if (hasStarted) {
+        return true;
+      }
     }
-    // Only check the immediate next match
-    break;
   }
 
   return false;
