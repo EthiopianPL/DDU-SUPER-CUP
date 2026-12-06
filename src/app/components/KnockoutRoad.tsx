@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
-import { knockoutRoad, thirdPlaceTie, type RoadTie } from '../../data/knockout';
+import { knockoutRoad, type RoadTie } from '../../data/knockout';
 import { useLeagueVersion } from '../../data/live';
 import { DepartmentMark } from './DepartmentMark';
 
@@ -20,7 +20,6 @@ type Layout = {
   leftSemi: Box;
   rightSemi: Box;
   finalBox: Box;
-  thirdBox: Box;
   leftX: number[];
   rightX: number[];
 };
@@ -32,7 +31,6 @@ function buildLayout(compact: boolean): Layout {
   // Compact: shorter pitch, same card/name size — only vertical gaps shrink.
   const sixteenY = compact ? [16, 122, 248, 354] : [28, 168, 332, 472];
   const pitchH = compact ? 450 : 580;
-  const thirdY = compact ? 378 : 478;
 
   const pairY = (index: number) => {
     const top = sixteenY[index * 2];
@@ -49,7 +47,6 @@ function buildLayout(compact: boolean): Layout {
   const leftSemi: Box = { x: leftX[2], y: joinY(leftQuarters[0].y, leftQuarters[1].y) };
   const rightSemi: Box = { x: rightX[2], y: leftSemi.y };
   const finalBox: Box = { x: finalX, y: leftSemi.y };
-  const thirdBox: Box = { x: finalX, y: thirdY };
 
   return {
     pitchH,
@@ -60,7 +57,6 @@ function buildLayout(compact: boolean): Layout {
     leftSemi,
     rightSemi,
     finalBox,
-    thirdBox,
     leftX,
     rightX,
   };
@@ -147,7 +143,6 @@ export function KnockoutRoad({ compact = false, highlightFixtureId }: { compact?
     leftSemi,
     rightSemi,
     finalBox,
-    thirdBox,
     leftX,
     rightX,
   } = layout;
@@ -212,13 +207,6 @@ export function KnockoutRoad({ compact = false, highlightFixtureId }: { compact?
             <p className="mt-1 text-[11px] font-black uppercase tracking-[0.42em] text-[#f5c518]">Final</p>
           </div>
           <TieCard tie={pick('final', 1)} box={finalBox} onOpen={open} champion highlightFixtureId={highlightFixtureId} />
-          <p
-            className="absolute text-center text-[10px] font-black uppercase tracking-[0.28em] text-white/70"
-            style={{ left: thirdBox.x, top: thirdBox.y - 20, width: CARD_W }}
-          >
-            3rd place
-          </p>
-          <TieCard tie={thirdPlaceTie()} box={thirdBox} onOpen={open} highlightFixtureId={highlightFixtureId} />
         </div>
       </div>
     </section>
