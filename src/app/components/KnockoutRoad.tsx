@@ -223,7 +223,6 @@ function BracketLines({ layout }: { layout: Layout }) {
     leftSemi,
     rightSemi,
     finalBox,
-    thirdBox,
   } = layout;
 
   const paths = [
@@ -235,7 +234,6 @@ function BracketLines({ layout }: { layout: Layout }) {
     spine(rightSixteen[2], rightSixteen[3], rightQuarters[1], 'right'),
     spine(rightQuarters[0], rightQuarters[1], rightSemi, 'right'),
     spine(rightSemi, rightSemi, finalBox, 'right'),
-    [`M ${finalBox.x + CARD_W / 2} ${finalBox.y + CARD_H} V ${thirdBox.y}`],
   ].flat();
 
   return (
