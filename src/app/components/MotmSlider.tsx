@@ -36,12 +36,6 @@ export function MotmSlider({ highlights, autoSlideInterval = 5000 }: MotmSliderP
   }, [total, isPaused, autoSlideInterval, goToNext]);
 
   if (!total) return null;
-
-  // Single highlight: render static poster without slider controls
-  if (total === 1) {
-    return <MotmPoster highlight={highlights[0]} showDownload={false} />;
-  }
-
   // Touch handlers for mobile swipe
   const handleTouchStart = (e: React.TouchEvent) => {
     setIsPaused(true);

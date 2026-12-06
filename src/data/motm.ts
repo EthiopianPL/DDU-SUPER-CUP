@@ -124,8 +124,10 @@ export function getPlayerMatchStats(
 
 /**
  * Checks whether an official Man of the Match has expired:
- * 1. Next game started: expires when a subsequent session/matchday game kicks off.
- * 2. 24-hour timeout: if no subsequent game, expires 24 hours after the match finishes.
+ * 1. Next game started: expires when the very next match (immediately after this one
+ *    in chronological order) goes live or finishes.
+ * 2. 24-hour timeout: if no subsequent game has started, expires 24 hours after
+ *    the match finishes.
  */
 export function isMotmExpired(
   fixture: Fixture,
@@ -141,7 +143,7 @@ export function isMotmExpired(
     return true;
   }
 
-  // 2. Next game start rule
+  // 2. Next game start rule — expire when the very next match starts
   const sorted = [...fixtureList].sort((a, b) => {
     const dateCmp = (a.date || '').localeCompare(b.date || '');
     if (dateCmp !== 0) return dateCmp;
@@ -153,23 +155,19 @@ export function isMotmExpired(
   const currentIndex = sorted.findIndex((m) => m.id === fixture.id);
   if (currentIndex === -1) return false;
 
+  // Check the very next match in chronological order
   for (let j = currentIndex + 1; j < sorted.length; j++) {
     const nextMatch = sorted[j];
-    const isNextSession =
-      (typeof nextMatch.matchday === 'number' && typeof fixture.matchday === 'number' && nextMatch.matchday > fixture.matchday) ||
-      (nextMatch.date && fixture.date && nextMatch.date > fixture.date) ||
-      (j - currentIndex >= 2);
+    const hasStarted =
+      ['live', 'halftime', 'extra_time', 'penalties', 'finished'].includes(nextMatch.status) ||
+      ['live', 'halftime', 'extra_time', 'penalties', 'finished'].includes(nextMatch.detail || '') ||
+      Boolean(nextMatch.runningSince);
 
-    if (isNextSession) {
-      const hasStarted =
-        ['live', 'halftime', 'extra_time', 'penalties', 'finished'].includes(nextMatch.status) ||
-        ['live', 'halftime', 'extra_time', 'penalties', 'finished'].includes(nextMatch.detail || '') ||
-        Boolean(nextMatch.runningSince);
-
-      if (hasStarted) {
-        return true;
-      }
+    if (hasStarted) {
+      return true;
     }
+    // Only check the immediate next match
+    break;
   }
 
   return false;

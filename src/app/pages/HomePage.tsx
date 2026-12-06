@@ -97,7 +97,7 @@ export function HomePage() {
               </span>
             )}
           </div>
-          <MotmSlider highlights={motmHighlights} />
+          <MotmSlider highlights={motmHighlights} autoSlideInterval={4000} />
         </section>
       )}
 
