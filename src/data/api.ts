@@ -13,8 +13,13 @@ export async function desk(path: string, options: { method?: string; body?: unkn
   return data;
 }
 
-export function imagePayload(file: File) {
-  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+export function imagePayload(file: File, options: { anyImage?: boolean } = {}) {
+  const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|svg|avif|heic|heif|tiff?|ico)$/i.test(file.name);
+  if (options.anyImage) {
+    if (!isImage) {
+      return Promise.reject(new Error('Please upload an image file.'));
+    }
+  } else if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
     return Promise.reject(new Error('Upload a PNG, JPEG, or WebP image.'));
   }
   if (file.size > 1_500_000) return Promise.reject(new Error('That image is larger than 1.5 MB.'));
@@ -22,7 +27,7 @@ export function imagePayload(file: File) {
     const reader = new FileReader();
     reader.onload = () => {
       const text = String(reader.result ?? '');
-      resolve({ contentType: file.type, data: text.slice(text.indexOf(',') + 1) });
+      resolve({ contentType: file.type || 'image/jpeg', data: text.slice(text.indexOf(',') + 1) });
     };
     reader.onerror = () => reject(new Error('Could not read that image.'));
     reader.readAsDataURL(file);

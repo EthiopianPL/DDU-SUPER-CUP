@@ -361,7 +361,7 @@ function serveMedia(response, db, pathname) {
   if (!match) return send(response, 404, { error: 'Not found.' });
   const kind = match[1];
   const rawId = decodeURIComponent(match[2]);
-  const cleanId = rawId.replace(/\.(jpg|jpeg|png|webp|svg)$/i, '');
+  const cleanId = rawId.replace(/\.(jpg|jpeg|png|webp|svg|gif|bmp|avif|heic|heif|tiff?|ico)$/i, '');
   const id = cleanId;
 
   // 1. Query Supabase database media table first (with or without extension)

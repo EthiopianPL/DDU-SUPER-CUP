@@ -708,11 +708,15 @@ function slug(value) {
   return base || `item-${Date.now()}`;
 }
 
-function storedImage(input) {
+function storedImage(input, { anyImage = false } = {}) {
   const image = input?.image;
   if (!image) return null;
   const contentType = String(image.contentType ?? '').toLowerCase().trim();
-  if (!['image/png', 'image/jpeg', 'image/jpg', 'image/webp'].includes(contentType)) {
+  if (anyImage) {
+    if (!contentType.startsWith('image/')) {
+      throw new RuleError('Please upload an image file.');
+    }
+  } else if (!['image/png', 'image/jpeg', 'image/jpg', 'image/webp'].includes(contentType)) {
     throw new RuleError('Upload a PNG, JPEG, or WebP image.');
   }
   let raw = String(image.data ?? '');
@@ -725,13 +729,8 @@ function storedImage(input) {
 }
 
 export function saveLocalFile(kind, id, image, subfolder = '') {
-  const ext = image.contentType?.includes('svg')
-    ? 'svg'
-    : image.contentType?.includes('png')
-      ? 'png'
-      : image.contentType?.includes('webp')
-        ? 'webp'
-        : 'jpg';
+  const subtype = String(image.contentType ?? '').toLowerCase().split('/')[1]?.split('+')[0]?.replace(/[^a-z0-9]/g, '') || '';
+  const ext = subtype === 'jpeg' ? 'jpg' : subtype || 'jpg';
   const cleanId = String(id).replace(/[^a-zA-Z0-9_-]/g, '-').toLowerCase();
   const filename = `${cleanId}.${ext}`;
   const relativeDir = subfolder ? join(kind, subfolder) : kind;
@@ -1065,7 +1064,7 @@ export async function saveNews(db, actor, input, id) {
         teamId, playerId, isScored ? 1 : 0, kickDetail, event.id,
       );
     } else {
-        const img = storedImage(item.image ? item : { image: item });
+        const img = storedImage(item.image ? item : { image: item }, { anyImage: true });
         if (img) {
           const mediaId = `${articleId}-${i}-${Date.now().toString(36)}`;
           const url = saveMedia(db, 'news', mediaId, img);
@@ -1074,7 +1073,7 @@ export async function saveNews(db, actor, input, id) {
       }
     }
   } else if (input.image) {
-    const img = storedImage(input);
+    const img = storedImage(input, { anyImage: true });
     if (img) {
       const url = saveMedia(db, 'news', articleId, img);
       finalImageUrls.push(url);

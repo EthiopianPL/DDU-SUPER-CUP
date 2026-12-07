@@ -3114,8 +3114,9 @@ function NewsAdmin({ onMessage, onError }: { onMessage: (text: string) => void; 
     const incoming: NewsPhotoItem[] = [];
     for (let i = 0; i < fileList.length; i++) {
       const file = fileList[i];
-      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-        onError('Please select PNG, JPEG, or WebP images only.');
+      const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|svg|avif|heic|heif|tiff?|ico)$/i.test(file.name);
+      if (!isImage) {
+        onError('Please select image files only.');
         continue;
       }
       if (file.size > 1_500_000) {
@@ -3216,7 +3217,7 @@ function NewsAdmin({ onMessage, onError }: { onMessage: (text: string) => void; 
       const imagesPayload = [];
       for (const item of photos) {
         if (item.file) {
-          const payload = await imagePayload(item.file);
+          const payload = await imagePayload(item.file, { anyImage: true });
           imagesPayload.push(payload);
         } else if (item.url) {
           imagesPayload.push({ url: item.url });
@@ -3365,7 +3366,7 @@ function NewsAdmin({ onMessage, onError }: { onMessage: (text: string) => void; 
                     key={photoInputKey}
                     type="file"
                     multiple
-                    accept="image/png,image/jpeg,image/webp"
+                    accept="image/*"
                     className="sr-only"
                     onChange={(e) => addPhotos(e.target.files)}
                   />
@@ -3379,13 +3380,13 @@ function NewsAdmin({ onMessage, onError }: { onMessage: (text: string) => void; 
                       <Plus className="h-5 w-5" />
                     </div>
                     <span className="text-xs font-bold text-white">Click or tap to upload photos</span>
-                    <span className="mt-1 text-[11px] text-white/40">PNG, JPEG, WebP up to 1.5 MB each · Multi-select enabled</span>
+                    <span className="mt-1 text-[11px] text-white/40">Any image format up to 1.5 MB each · Multi-select enabled</span>
                   </div>
                   <input
                     key={photoInputKey}
                     type="file"
                     multiple
-                    accept="image/png,image/jpeg,image/webp"
+                    accept="image/*"
                     className="sr-only"
                     onChange={(e) => addPhotos(e.target.files)}
                   />
@@ -3453,7 +3454,7 @@ function NewsAdmin({ onMessage, onError }: { onMessage: (text: string) => void; 
                       key={`more-${photoInputKey}`}
                       type="file"
                       multiple
-                      accept="image/png,image/jpeg,image/webp"
+                      accept="image/*"
                       className="sr-only"
                       onChange={(e) => addPhotos(e.target.files)}
                     />
