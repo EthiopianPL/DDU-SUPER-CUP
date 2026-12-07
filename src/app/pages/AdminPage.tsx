@@ -2210,6 +2210,7 @@ function ShootoutAdmin({ matchId, disabled, onSubmit }: { matchId: string; disab
   const version = useLeagueVersion();
   const fixture = getFixture(matchId);
   const pitch = usePitch(matchId);
+  const [selectedSide, setSelectedSide] = useState<'home' | 'away' | ''>('');
   const [selectedPlayerId, setSelectedPlayerId] = useState('');
 
   const summary: ShootoutSummary = useMemo(
@@ -2223,19 +2224,19 @@ function ShootoutAdmin({ matchId, disabled, onSubmit }: { matchId: string; disab
   const home = getDepartment(fixture.homeId);
   const away = getDepartment(fixture.awayId);
 
-  const nextSide = summary.nextSide;
-  const nextTeamId = nextSide === 'home' ? fixture.homeId : fixture.awayId;
-  const nextTeamName = nextSide === 'home' ? (home?.shortName ?? home?.name ?? 'Home') : (away?.shortName ?? away?.name ?? 'Away');
+  const activeTeamId = selectedSide === 'home' ? fixture.homeId : selectedSide === 'away' ? fixture.awayId : '';
 
-  const takers = [...pitch.entries()]
-    .filter(([, row]) => row.teamId === nextTeamId && !row.dismissed)
-    .map(([id]) => ({ id, label: playerName(id) }));
+  const takers = activeTeamId
+    ? [...pitch.entries()]
+        .filter(([, row]) => row.teamId === activeTeamId && !row.dismissed)
+        .map(([id]) => ({ id, label: playerName(id) }))
+    : [];
 
   const recordKick = (outcome: 'scored' | 'saved' | 'missed') => {
-    if (!selectedPlayerId) return;
+    if (!selectedSide || !selectedPlayerId) return;
     onSubmit({
       type: 'penalty_kick',
-      side: nextSide,
+      side: selectedSide,
       playerId: selectedPlayerId,
       scored: outcome === 'scored',
       detail: outcome,
@@ -2258,11 +2259,38 @@ function ShootoutAdmin({ matchId, disabled, onSubmit }: { matchId: string; disab
       {/* Quick-record section */}
       {!summary.isDecided && (
         <div className="rounded-2xl border border-white/10 bg-[#10192b] p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-black tracking-wide text-white/50 uppercase">Record Next Kick</p>
-            <span className="rounded-full bg-[#f5c518]/15 px-2.5 py-0.5 text-xs font-bold text-[#f5c518]">
-              {nextTeamName}
-            </span>
+          <p className="text-xs font-black tracking-wide text-white/50 uppercase">Record Next Kick</p>
+
+          {/* Team selector */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedSide('home');
+                setSelectedPlayerId('');
+              }}
+              className={`rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                selectedSide === 'home'
+                  ? 'border-[#f5c518] bg-[#f5c518]/15 text-[#f5c518]'
+                  : 'border-white/10 bg-white/5 text-white/70 hover:border-white/25 hover:text-white'
+              }`}
+            >
+              {home?.shortName ?? home?.name ?? 'Home'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedSide('away');
+                setSelectedPlayerId('');
+              }}
+              className={`rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                selectedSide === 'away'
+                  ? 'border-[#f5c518] bg-[#f5c518]/15 text-[#f5c518]'
+                  : 'border-white/10 bg-white/5 text-white/70 hover:border-white/25 hover:text-white'
+              }`}
+            >
+              {away?.shortName ?? away?.name ?? 'Away'}
+            </button>
           </div>
 
           {/* Player picker */}
@@ -2270,7 +2298,7 @@ function ShootoutAdmin({ matchId, disabled, onSubmit }: { matchId: string; disab
             label="Taker"
             value={selectedPlayerId}
             onChange={setSelectedPlayerId}
-            options={[{ id: '', label: 'Choose player…' }, ...takers]}
+            options={[{ id: '', label: selectedSide ? 'Choose player…' : 'Select a team first…' }, ...takers]}
           />
 
           {/* Outcome buttons */}
