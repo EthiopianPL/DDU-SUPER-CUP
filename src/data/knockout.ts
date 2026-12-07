@@ -33,13 +33,13 @@ export interface R16TieConfig {
 
 export const R16_TIES: R16TieConfig[] = [
   { slot: 1, homeGroup: 'A', homeRank: 1, awayGroup: 'C', awayRank: 3, homeCode: '1A', awayCode: '3C' },
-  { slot: 2, homeGroup: 'B', homeRank: 1, awayGroup: 'D', awayRank: 3, homeCode: '1B', awayCode: '3D' },
-  { slot: 3, homeGroup: 'C', homeRank: 1, awayGroup: 'E', awayRank: 3, homeCode: '1C', awayCode: '3E' },
-  { slot: 4, homeGroup: 'D', homeRank: 1, awayGroup: 'A', awayRank: 3, homeCode: '1D', awayCode: '3A' },
-  { slot: 5, homeGroup: 'B', homeRank: 3, awayGroup: 'E', awayRank: 1, homeCode: '3B', awayCode: '1E' },
-  { slot: 6, homeGroup: 'D', homeRank: 2, awayGroup: 'E', awayRank: 4, homeCode: '2D', awayCode: '4E' },
-  { slot: 7, homeGroup: 'B', homeRank: 2, awayGroup: 'A', awayRank: 2, homeCode: '2B', awayCode: '2A' },
-  { slot: 8, homeGroup: 'C', homeRank: 2, awayGroup: 'E', awayRank: 2, homeCode: '2C', awayCode: '2E' },
+  { slot: 2, homeGroup: 'C', homeRank: 2, awayGroup: 'E', awayRank: 4, homeCode: '2C', awayCode: '4E' },
+  { slot: 3, homeGroup: 'B', homeRank: 1, awayGroup: 'D', awayRank: 3, homeCode: '1B', awayCode: '3D' },
+  { slot: 4, homeGroup: 'B', homeRank: 2, awayGroup: 'E', awayRank: 2, homeCode: '2B', awayCode: '2E' },
+  { slot: 5, homeGroup: 'C', homeRank: 1, awayGroup: 'E', awayRank: 3, homeCode: '1C', awayCode: '3E' },
+  { slot: 6, homeGroup: 'A', homeRank: 2, awayGroup: 'D', awayRank: 2, homeCode: '2A', awayCode: '2D' },
+  { slot: 7, homeGroup: 'D', homeRank: 1, awayGroup: 'A', awayRank: 3, homeCode: '1D', awayCode: '3A' },
+  { slot: 8, homeGroup: 'E', homeRank: 1, awayGroup: 'B', awayRank: 3, homeCode: '1E', awayCode: '3B' },
 ];
 
 export const R16: Array<[string, string]> = R16_TIES.map((tie) => [tie.homeCode, tie.awayCode]);
