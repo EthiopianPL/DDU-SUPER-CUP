@@ -1812,19 +1812,7 @@ export function correctEvent(db, actor, matchId, eventId, input) {
       const playerId = input.playerId || event.player_id;
       if (match.status !== 'finished') {
         onPitch(db, match, playerId, scorerTeamId, event.id);
-      } else if (event.type === 'penalty_kick') {
-      const teamId = input.side ? sideTeam(match, input.side) : (input.teamId || event.team_id);
-      const playerId = input.playerId || event.player_id;
-      if (!playerId) throw new RuleError('Choose the taker.');
-      ensureSquadPlayer(db, match, playerId, teamId);
-      const state = participation(squadRows(db, match.id), activeEvents(db, match.id)).get(playerId);
-      if (!state || state.dismissed) throw new RuleError('That player cannot take a kick.');
-      const isScored = input.scored == null ? Boolean(event.scored) : Boolean(input.scored);
-      const kickDetail = isScored ? 'scored' : ((input.detail ?? event.detail) === 'saved' ? 'saved' : 'missed');
-      db.prepare('UPDATE match_events SET team_id=?, player_id=?, scored=?, detail=? WHERE id=?').run(
-        teamId, playerId, isScored ? 1 : 0, kickDetail, event.id,
-      );
-    } else {
+      } else {
         ensureSquadPlayer(db, match, playerId, scorerTeamId);
       }
       let assistId = input.assistId === '' ? null : input.assistId ?? event.assist_id;
@@ -1833,19 +1821,7 @@ export function correctEvent(db, actor, matchId, eventId, input) {
         if (assistId === playerId) throw new RuleError('The scorer cannot also be the assister.');
         if (match.status !== 'finished') {
           onPitch(db, match, assistId, creditedTeamId, event.id);
-        } else if (event.type === 'penalty_kick') {
-      const teamId = input.side ? sideTeam(match, input.side) : (input.teamId || event.team_id);
-      const playerId = input.playerId || event.player_id;
-      if (!playerId) throw new RuleError('Choose the taker.');
-      ensureSquadPlayer(db, match, playerId, teamId);
-      const state = participation(squadRows(db, match.id), activeEvents(db, match.id)).get(playerId);
-      if (!state || state.dismissed) throw new RuleError('That player cannot take a kick.');
-      const isScored = input.scored == null ? Boolean(event.scored) : Boolean(input.scored);
-      const kickDetail = isScored ? 'scored' : ((input.detail ?? event.detail) === 'saved' ? 'saved' : 'missed');
-      db.prepare('UPDATE match_events SET team_id=?, player_id=?, scored=?, detail=? WHERE id=?').run(
-        teamId, playerId, isScored ? 1 : 0, kickDetail, event.id,
-      );
-    } else {
+        } else {
           ensureSquadPlayer(db, match, assistId, creditedTeamId);
         }
       }
