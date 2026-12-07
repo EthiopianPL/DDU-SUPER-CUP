@@ -335,19 +335,7 @@ export function seedDatabase(db, source, password) {
         for (const event of source.matchTimeline(fixture)) {
           if (event.kind === 'goal') {
             insertEvent.run(fixture.id, `seed-${fixture.id}-g-${event.playerId}-${event.minute}`, 'goal', event.teamId, event.teamId, event.playerId, event.assistId ?? null, null, event.minute, 'second_half', 'open_play', null, '', 1, now);
-          } else if (event.type === 'penalty_kick') {
-      const teamId = input.side ? sideTeam(match, input.side) : (input.teamId || event.team_id);
-      const playerId = input.playerId || event.player_id;
-      if (!playerId) throw new RuleError('Choose the taker.');
-      ensureSquadPlayer(db, match, playerId, teamId);
-      const state = participation(squadRows(db, match.id), activeEvents(db, match.id)).get(playerId);
-      if (!state || state.dismissed) throw new RuleError('That player cannot take a kick.');
-      const isScored = input.scored == null ? Boolean(event.scored) : Boolean(input.scored);
-      const kickDetail = isScored ? 'scored' : ((input.detail ?? event.detail) === 'saved' ? 'saved' : 'missed');
-      db.prepare('UPDATE match_events SET team_id=?, player_id=?, scored=?, detail=? WHERE id=?').run(
-        teamId, playerId, isScored ? 1 : 0, kickDetail, event.id,
-      );
-    } else {
+          } else {
             insertEvent.run(fixture.id, `seed-${fixture.id}-${event.kind}-${event.playerId}-${event.minute}`, 'card', event.teamId, null, event.playerId, null, null, event.minute, 'second_half', null, event.kind === 'red' ? 'red' : 'yellow', '', 0, now);
           }
         }
