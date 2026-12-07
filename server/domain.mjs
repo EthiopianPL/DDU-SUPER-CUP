@@ -1051,19 +1051,7 @@ export async function saveNews(db, actor, input, id) {
         finalImageUrls.push(item);
       } else if (item.url && typeof item.url === 'string' && !item.url.startsWith('data:')) {
         finalImageUrls.push(item.url);
-      } else if (event.type === 'penalty_kick') {
-      const teamId = input.side ? sideTeam(match, input.side) : (input.teamId || event.team_id);
-      const playerId = input.playerId || event.player_id;
-      if (!playerId) throw new RuleError('Choose the taker.');
-      ensureSquadPlayer(db, match, playerId, teamId);
-      const state = participation(squadRows(db, match.id), activeEvents(db, match.id)).get(playerId);
-      if (!state || state.dismissed) throw new RuleError('That player cannot take a kick.');
-      const isScored = input.scored == null ? Boolean(event.scored) : Boolean(input.scored);
-      const kickDetail = isScored ? 'scored' : ((input.detail ?? event.detail) === 'saved' ? 'saved' : 'missed');
-      db.prepare('UPDATE match_events SET team_id=?, player_id=?, scored=?, detail=? WHERE id=?').run(
-        teamId, playerId, isScored ? 1 : 0, kickDetail, event.id,
-      );
-    } else {
+      } else {
         const img = storedImage(item.image ? item : { image: item }, { anyImage: true });
         if (img) {
           const mediaId = `${articleId}-${i}-${Date.now().toString(36)}`;
