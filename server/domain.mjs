@@ -2022,7 +2022,9 @@ export function controlMatch(db, actor, matchId, input) {
   return transaction(db, () => {
     const match = matchRow(db, matchId);
     assertVersion(match, input.version);
-    if (match.status === 'finished' && action !== 'confirm') throw new RuleError('A finished match cannot be edited.');
+    if (match.status === 'finished' && action !== 'confirm' && !(action === 'penalties' && !match.confirmed && match.home_score === match.away_score)) {
+      throw new RuleError('A finished match cannot be edited.');
+    }
     const now = Date.now();
     const elapsed = freezeElapsed(match, now);
     const rules = rulesOf(db);
