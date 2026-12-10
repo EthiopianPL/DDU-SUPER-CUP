@@ -930,19 +930,7 @@ export async function savePlayer(db, actor, input, id) {
         db.prepare(`UPDATE players SET team_id=?, name=?, position=?, number=?, nationality=?, photo_url=?, active=?, is_captain=? WHERE id=?`).run(
           teamId, name, position, number, String(input.nationality ?? before.nationality ?? ''), photo, input.active === false ? 0 : 1, isCaptain, id,
         );
-      } else if (event.type === 'penalty_kick') {
-      const teamId = input.side ? sideTeam(match, input.side) : (input.teamId || event.team_id);
-      const playerId = input.playerId || event.player_id;
-      if (!playerId) throw new RuleError('Choose the taker.');
-      ensureSquadPlayer(db, match, playerId, teamId);
-      const state = participation(squadRows(db, match.id), activeEvents(db, match.id)).get(playerId);
-      if (!state || state.dismissed) throw new RuleError('That player cannot take a kick.');
-      const isScored = input.scored == null ? Boolean(event.scored) : Boolean(input.scored);
-      const kickDetail = isScored ? 'scored' : ((input.detail ?? event.detail) === 'saved' ? 'saved' : 'missed');
-      db.prepare('UPDATE match_events SET team_id=?, player_id=?, scored=?, detail=? WHERE id=?').run(
-        teamId, playerId, isScored ? 1 : 0, kickDetail, event.id,
-      );
-    } else {
+      } else {
         db.prepare(`INSERT INTO players (id, team_id, name, position, number, nationality, photo_url, registered, active, is_captain) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1, ?)`).run(
           playerId, teamId, name, position, number, String(input.nationality ?? ''), photo, isCaptain,
         );
@@ -1462,18 +1450,6 @@ export function saveLineup(db, actor, matchId, input) {
       if (starters.length < 11) throw new RuleError('Fill all 11 starter positions before approving the lineup.');
       if (starters.length > 11) throw new RuleError('A team can start at most 11 players.');
       starters.forEach((playerId) => ensureSquadPlayerSafe(db, playerId, teamId, matchId));
-    } else if (event.type === 'penalty_kick') {
-      const teamId = input.side ? sideTeam(match, input.side) : (input.teamId || event.team_id);
-      const playerId = input.playerId || event.player_id;
-      if (!playerId) throw new RuleError('Choose the taker.');
-      ensureSquadPlayer(db, match, playerId, teamId);
-      const state = participation(squadRows(db, match.id), activeEvents(db, match.id)).get(playerId);
-      if (!state || state.dismissed) throw new RuleError('That player cannot take a kick.');
-      const isScored = input.scored == null ? Boolean(event.scored) : Boolean(input.scored);
-      const kickDetail = isScored ? 'scored' : ((input.detail ?? event.detail) === 'saved' ? 'saved' : 'missed');
-      db.prepare('UPDATE match_events SET team_id=?, player_id=?, scored=?, detail=? WHERE id=?').run(
-        teamId, playerId, isScored ? 1 : 0, kickDetail, event.id,
-      );
     } else {
       if (starters.length > 11) throw new RuleError('A team can start at most 11 players.');
       starters.forEach((playerId) => ensureSquadPlayerSafe(db, playerId, teamId, matchId));
@@ -1602,19 +1578,7 @@ export function recordEvent(db, actor, matchId, input) {
         if (!input.playerId) throw new RuleError('Choose the scorer.');
         if (match.status !== 'finished') {
           onPitch(db, match, input.playerId, scorerTeamId);
-        } else if (event.type === 'penalty_kick') {
-      const teamId = input.side ? sideTeam(match, input.side) : (input.teamId || event.team_id);
-      const playerId = input.playerId || event.player_id;
-      if (!playerId) throw new RuleError('Choose the taker.');
-      ensureSquadPlayer(db, match, playerId, teamId);
-      const state = participation(squadRows(db, match.id), activeEvents(db, match.id)).get(playerId);
-      if (!state || state.dismissed) throw new RuleError('That player cannot take a kick.');
-      const isScored = input.scored == null ? Boolean(event.scored) : Boolean(input.scored);
-      const kickDetail = isScored ? 'scored' : ((input.detail ?? event.detail) === 'saved' ? 'saved' : 'missed');
-      db.prepare('UPDATE match_events SET team_id=?, player_id=?, scored=?, detail=? WHERE id=?').run(
-        teamId, playerId, isScored ? 1 : 0, kickDetail, event.id,
-      );
-    } else {
+        } else {
           ensureSquadPlayer(db, match, input.playerId, scorerTeamId);
         }
         let assistId = input.assistId || null;
@@ -1663,19 +1627,7 @@ export function recordEvent(db, actor, matchId, input) {
         if (!input.playerId) throw new RuleError('Choose the player.');
         if (match.status !== 'finished') {
           onPitch(db, match, input.playerId, teamId);
-        } else if (event.type === 'penalty_kick') {
-      const teamId = input.side ? sideTeam(match, input.side) : (input.teamId || event.team_id);
-      const playerId = input.playerId || event.player_id;
-      if (!playerId) throw new RuleError('Choose the taker.');
-      ensureSquadPlayer(db, match, playerId, teamId);
-      const state = participation(squadRows(db, match.id), activeEvents(db, match.id)).get(playerId);
-      if (!state || state.dismissed) throw new RuleError('That player cannot take a kick.');
-      const isScored = input.scored == null ? Boolean(event.scored) : Boolean(input.scored);
-      const kickDetail = isScored ? 'scored' : ((input.detail ?? event.detail) === 'saved' ? 'saved' : 'missed');
-      db.prepare('UPDATE match_events SET team_id=?, player_id=?, scored=?, detail=? WHERE id=?').run(
-        teamId, playerId, isScored ? 1 : 0, kickDetail, event.id,
-      );
-    } else {
+        } else {
           ensureSquadPlayer(db, match, input.playerId, teamId);
         }
         const yellows = yellowCount(activeEvents(db, match.id), input.playerId);
