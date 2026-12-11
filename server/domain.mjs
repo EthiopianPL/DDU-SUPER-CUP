@@ -449,12 +449,7 @@ export function cleanupExpiredMotm(db, now = Date.now(), shouldTouch = true) {
     if (currentIndex !== -1) {
       for (let j = currentIndex + 1; j < allMatches.length; j++) {
         const nextMatch = allMatches[j];
-        const isNextSession =
-          (nextMatch.matchday != null && m.matchday != null && nextMatch.matchday > m.matchday) ||
-          (nextMatch.kickoff_date && m.kickoff_date && nextMatch.kickoff_date > m.kickoff_date) ||
-          (j - currentIndex >= 2);
-
-        if (isNextSession) {
+        if (j - currentIndex >= 2) {
           const hasStarted =
             ['live', 'halftime', 'extra_first', 'extra_second', 'penalties', 'finished'].includes(nextMatch.status) ||
             nextMatch.running_since != null;

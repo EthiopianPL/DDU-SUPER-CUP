@@ -157,12 +157,7 @@ export function isMotmExpired(
 
   for (let j = currentIndex + 1; j < sorted.length; j++) {
     const nextMatch = sorted[j];
-    const isNextSession =
-      (typeof nextMatch.matchday === 'number' && typeof fixture.matchday === 'number' && nextMatch.matchday > fixture.matchday) ||
-      (nextMatch.date && fixture.date && nextMatch.date > fixture.date) ||
-      (j - currentIndex >= 2);
-
-    if (isNextSession) {
+    if (j - currentIndex >= 2) {
       const hasStarted =
         ['live', 'halftime', 'extra_time', 'penalties', 'finished'].includes(nextMatch.status) ||
         ['live', 'halftime', 'extra_time', 'penalties', 'finished'].includes(nextMatch.detail || '') ||
