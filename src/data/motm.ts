@@ -130,45 +130,10 @@ export function getPlayerMatchStats(
  *    the match finishes.
  */
 export function isMotmExpired(
-  fixture: Fixture,
-  fixtureList: Fixture[] = fixtures,
-  now: number = Date.now(),
+  _fixture: Fixture,
+  _fixtureList: Fixture[] = fixtures,
+  _now: number = Date.now(),
 ): boolean {
-  const isFinished = fixture.status === 'finished' || fixture.detail === 'finished';
-  if (!isFinished) return false;
-
-  // 1. 24-hour expiration rule
-  const finishTime = fixture.finishedAt ?? (fixture.date ? new Date(`${fixture.date}T${fixture.time || '00:00'}:00`).getTime() : 0);
-  if (finishTime > 0 && now - finishTime >= 24 * 60 * 60 * 1000) {
-    return true;
-  }
-
-  // 2. Next session start rule — keep both matches in the current session/matchday visible
-  const sorted = [...fixtureList].sort((a, b) => {
-    const dateCmp = (a.date || '').localeCompare(b.date || '');
-    if (dateCmp !== 0) return dateCmp;
-    const timeCmp = (a.time || '').localeCompare(b.time || '');
-    if (timeCmp !== 0) return timeCmp;
-    return a.id.localeCompare(b.id);
-  });
-
-  const currentIndex = sorted.findIndex((m) => m.id === fixture.id);
-  if (currentIndex === -1) return false;
-
-  for (let j = currentIndex + 1; j < sorted.length; j++) {
-    const nextMatch = sorted[j];
-    if (j - currentIndex >= 2) {
-      const hasStarted =
-        ['live', 'halftime', 'extra_time', 'penalties', 'finished'].includes(nextMatch.status) ||
-        ['live', 'halftime', 'extra_time', 'penalties', 'finished'].includes(nextMatch.detail || '') ||
-        Boolean(nextMatch.runningSince);
-
-      if (hasStarted) {
-        return true;
-      }
-    }
-  }
-
   return false;
 }
 
